@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+
+type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
+type Req = { id: string; profiles: { full_name: string } | null };
+
+export default function Home({ uid }: { uid: string }) {
+  const [list, setList] = useState<M[] | null>(null);
+  const [kode, setKode] = useState("");
+  const [pesan, setPesan] = useState("");
+
+  const muat = useCallback(async () => {
+    const { data, error } = await supabase.from("school_memberships")
+      .select("id,school_id,role,status,schools(name)").eq("user_id", uid);
+    if (error) return setPesan(error.message);
+    setList(data as unknown as M[]);
+  }, [uid]);
+  useEffect(() => { muat(); }, [muat]);
+
+  async function gabung(e: React.FormEvent) {
+    e.preventDefault();
+    const { error } = await supabase.rpc("join_school", { p_code: kode });
+    setPesan(error ? error.message : "Permohonan terkirim.");
+    muat();
+  }
+  if (!list) return <p>{pesan || "Memuat…"}</p>;
+
+  return (
+    <div className="space-y-4">
+      {list.map((m) => (
+        <section key={m.id} className="card">
+          <h2 className="text-lg font-bold">{m.schools?.name}</h2>
+          {m.status !== "active" ? (
+            <p>{m.status === "pending" ? "Menunggu persetujuan admin sekolah." : "Akses ditolak atau dinonaktifkan. Hubungi admin sekolah."}</p>
+          ) : m.role === "school_admin" ? <Admin schoolId={m.school_id} /> : (
+            <p>Akun guru aktif. Editor kuis hadir di tahap berikutnya.</p>
+          )}
+        </section>
+      ))}
+      <form onSubmit={gabung} className="card">
+        <label className="block font-semibold" htmlFor="kode">Gabung ke sekolah</label>
+        <input id="kode" required placeholder="Kode sekolah" value={kode} onChange={(e) => setKode(e.target.value)} />
+        <button className="btn">Kirim permohonan</button>
+        <p role="status" className="text-sm">{pesan}</p>
+      </form>
+    </div>
+  );
+}
+
+function Admin({ schoolId }: { schoolId: string }) {
+  const [req, setReq] = useState<Req[]>([]);
+  const [pesan, setPesan] = useState("");
+  const muat = useCallback(async () => {
+    const { data, error } = await supabase.from("school_memberships")
+      .select("id,profiles!school_memberships_user_id_fkey(full_name)")
+      .eq("school_id", schoolId).eq("status", "pending");
+    if (error) return setPesan(error.message);
+    setReq(data as unknown as Req[]);
+  }, [schoolId]);
+  useEffect(() => { muat(); }, [muat]);
+
+  async function putus(id: string, status: "active" | "rejected") {
+    const { error } = await supabase.rpc("set_membership_status", { p_id: id, p_status: status });
+    setPesan(error ? error.message : status === "active" ? "Guru disetujui." : "Permohonan ditolak.");
+    muat();
+  }
+  return (
+    <div className="space-y-2">
+      <h3 className="font-semibold">Permohonan guru</h3>
+      {!req.length && <p>Belum ada permohonan baru.</p>}
+      {req.map((r) => (
+        <div key={r.id} className="flex flex-wrap items-center gap-2">
+          <span className="flex-1">{r.profiles?.full_name || "Tanpa nama"}</span>
+          <button className="btn" onClick={() => putus(r.id, "active")}>Setujui</button>
+          <button className="alt" onClick={() => putus(r.id, "rejected")}>Tolak</button>
+        </div>
+      ))}
+      <p role="status" className="text-sm">{pesan}</p>
+    </div>
+  );
+}
