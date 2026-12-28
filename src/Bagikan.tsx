@@ -29,6 +29,21 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
     if (error) return setPesan(error.message);
     setNilai(data as Nilai[]);
   }
+  function unduh() {
+    // Nama diketik siswa: cegah Excel membacanya sebagai rumus
+    const sel = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
+    const angka = (n: number) => String(n).replace(".", ",");
+    const baris = [["Nama", "Kelas", "Skor", "Skor maksimal", "Nilai (0-100)", "Waktu kirim"].map(sel),
+      ...(tampil ?? []).map((n) => [sel(n.student_name), sel(n.class_name ?? "Tanpa kelas"),
+        angka(n.score), angka(n.max_score), n.max_score ? Math.round((n.score / n.max_score) * 100) : "",
+        sel(new Date(n.submitted_at).toLocaleString("id-ID"))])];
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + baris.map((b) => b.join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nilai-${(saring || "semua-kelas").replace(/[^\w-]+/g, "-")}-${new Date().toLocaleDateString("sv-SE")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
   const daftarKelas = [...new Set(nilai?.map((n) => n.class_name ?? "Tanpa kelas"))];
   const tampil = nilai?.filter((n) => !saring || (n.class_name ?? "Tanpa kelas") === saring);
   const gaya = "rounded-lg border border-slate-300 bg-white px-3 py-2";
@@ -54,6 +69,7 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
           {daftarKelas.map((k) => <option key={k}>{k}</option>)}
         </select>
       )}
+      {!!tampil?.length && <button className="alt" onClick={unduh}>Unduh nilai (Excel/CSV)</button>}
       {tampil?.map((n, i) => (
         <div key={i} className="flex justify-between gap-2 text-sm">
           <span>{n.student_name} · {n.class_name ?? "Tanpa kelas"}</span>
