@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { supabase } from "./lib/supabase";
+import { supabase, urlGambar } from "./lib/supabase";
 
-export type Sesi = { attempt: string; title: string; questions: { text: string; options: string[] }[] };
+export type Sesi = { attempt: string; title: string; questions: { text: string; image?: string | null; options: string[] }[] };
 
 export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Sesi }) {
   const [kode, setKode] = useState(awal);
@@ -48,6 +48,7 @@ export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Ses
       {sesi.questions.map((q, i) => (
         <fieldset key={i} className="card">
           <p className="font-semibold">{i + 1}. {q.text}</p>
+          {q.image && <img src={urlGambar(q.image)} alt={`Gambar soal ${i + 1}`} className="max-h-72 max-w-full rounded-lg" />}
           {q.options.map((o, j) => (
             <label key={j} className="flex items-center gap-2">
               <input type="radio" required className="w-auto!" name={`s${i}`} checked={jawab[i] === j}

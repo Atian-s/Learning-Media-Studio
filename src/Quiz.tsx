@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./lib/supabase";
+import { supabase, urlGambar } from "./lib/supabase";
 import Bagikan from "./Bagikan";
 
 type Opt = { text: string; correct: boolean };
-type Q = { type: "multiple_choice" | "true_false"; text: string; options: Opt[] };
+type Q = { type: "multiple_choice" | "true_false"; text: string; image: string | null; options: Opt[] };
 type Item = { id: string; title: string; status: string; subject_id: string | null };
 type Draft = { id: string | null; title: string; status: string; subject_id: string | null; questions: Q[] };
 
 const baru = (type: Q["type"]): Q => ({
-  type, text: "",
+  type, text: "", image: null,
   options: (type === "true_false" ? ["Benar", "Salah"] : ["", "", "", ""]).map((text, i) => ({ text, correct: i === 0 })),
 });
 
@@ -37,14 +37,27 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
   async function buka(it: Item) {
     setPesan("");
     const { data, error } = await supabase.from("quiz_questions")
-      .select("question_type,question_text,position,quiz_options(option_text,is_correct,position)")
+      .select("question_type,question_text,image_path,position,quiz_options(option_text,is_correct,position)")
       .eq("media_id", it.id).order("position")
       .order("position", { referencedTable: "quiz_options" });
     if (error) return setPesan(error.message);
     setD({ ...it, questions: data.map((q) => ({
-      type: q.question_type as Q["type"], text: q.question_text,
+      type: q.question_type as Q["type"], text: q.question_text, image: q.image_path,
       options: q.quiz_options.map((o) => ({ text: o.option_text, correct: o.is_correct })),
     })) });
+  }
+
+  async function unggah(i: number, file?: File) {
+    if (!file) return;
+    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[file.type];
+    if (!ext || file.size > 2 * 1024 * 1024) return setPesan("Gunakan JPG, PNG, atau WebP maksimal 2 MB.");
+    setSibuk(true); setPesan("Mengunggah gambar…");
+    const path = `${schoolId}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from("soal").upload(path, file);
+    setSibuk(false);
+    if (error) return setPesan(error.message);
+    setD((c) => c && { ...c, questions: c.questions.map((q, n) => (n === i ? { ...q, image: path } : q)) });
+    setPesan("Gambar terunggah. Jangan lupa simpan kuis.");
   }
 
   async function simpan(status: string) {
@@ -88,12 +101,22 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
         {mapel.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
       {d.questions.map((q, i) => (
-        <fieldset key={i} className="space-y-2 rounded-xl border border-slate-200 p-3">
+        <fieldset key={`${i}-${d.questions.length}`} className="space-y-2 rounded-xl border border-slate-200 p-3">
           <div className="flex justify-between">
             <span className="font-semibold">Soal {i + 1} ({q.type === "true_false" ? "benar/salah" : "pilihan ganda"})</span>
             <button className="text-sm underline" onClick={() => setD({ ...d, questions: d.questions.filter((_, n) => n !== i) })}>Hapus</button>
           </div>
           <input aria-label="Teks soal" placeholder="Tulis pertanyaan" value={q.text} onChange={(e) => ubah(i, { ...q, text: e.target.value })} />
+          {q.image ? (
+            <div>
+              <img src={urlGambar(q.image)} alt={`Gambar soal ${i + 1}`} className="max-h-48 rounded-lg" />
+              <button className="text-sm underline" onClick={() => ubah(i, { ...q, image: null })}>Hapus gambar</button>
+            </div>
+          ) : (
+            <label className="block text-sm">Gambar (opsional)
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={sibuk} onChange={(e) => unggah(i, e.target.files?.[0])} />
+            </label>
+          )}
           {q.options.map((o, j) => (
             <div key={j} className="flex items-center gap-2">
               <input type="radio" className="w-auto!" name={`benar-${schoolId}-${i}`} aria-label={`Pilihan ${j + 1} benar`} checked={o.correct}
