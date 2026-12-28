@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase, urlGambar } from "./lib/supabase";
 import Bagikan from "./Bagikan";
 
-type Opt = { text: string; correct: boolean };
-type Q = { type: "multiple_choice" | "true_false" | "short_answer"; text: string; image: string | null; options: Opt[] };
+type Opt = { text: string; correct: boolean; match?: string };
+type Q = { type: "multiple_choice" | "true_false" | "short_answer" | "matching"; text: string; image: string | null; options: Opt[] };
 type Item = { id: string; title: string; status: string; subject_id: string | null };
 type Draft = { id: string | null; title: string; status: string; subject_id: string | null; questions: Q[] };
 
 const baru = (type: Q["type"]): Q => ({
   type, text: "", image: null,
-  options: (type === "true_false" ? ["Benar", "Salah"] : type === "short_answer" ? [""] : ["", "", "", ""])
+  options: type === "matching" ? [0, 1].map(() => ({ text: "", match: "", correct: true })) : (type === "true_false" ? ["Benar", "Salah"] : type === "short_answer" ? [""] : ["", "", "", ""])
     .map((text, i) => ({ text, correct: type === "short_answer" || i === 0 })),
 });
 
@@ -38,13 +38,13 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
   async function buka(it: Item) {
     setPesan("");
     const { data, error } = await supabase.from("quiz_questions")
-      .select("question_type,question_text,image_path,position,quiz_options(option_text,is_correct,position)")
+      .select("question_type,question_text,image_path,position,quiz_options(option_text,match_text,is_correct,position)")
       .eq("media_id", it.id).order("position")
       .order("position", { referencedTable: "quiz_options" });
     if (error) return setPesan(error.message);
     setD({ ...it, questions: data.map((q) => ({
       type: q.question_type as Q["type"], text: q.question_text, image: q.image_path,
-      options: q.quiz_options.map((o) => ({ text: o.option_text, correct: o.is_correct })),
+      options: q.quiz_options.map((o) => ({ text: o.option_text, match: o.match_text ?? undefined, correct: o.is_correct })),
     })) });
   }
 
@@ -104,7 +104,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
       {d.questions.map((q, i) => (
         <fieldset key={`${i}-${d.questions.length}`} className="space-y-2 rounded-xl border border-slate-200 p-3">
           <div className="flex justify-between">
-            <span className="font-semibold">Soal {i + 1} ({q.type === "true_false" ? "benar/salah" : q.type === "short_answer" ? "isian" : "pilihan ganda"})</span>
+            <span className="font-semibold">Soal {i + 1} ({q.type === "true_false" ? "benar/salah" : q.type === "short_answer" ? "isian" : q.type === "matching" ? "menjodohkan" : "pilihan ganda"})</span>
             <button className="text-sm underline" onClick={() => setD({ ...d, questions: d.questions.filter((_, n) => n !== i) })}>Hapus</button>
           </div>
           <input aria-label="Teks soal" placeholder="Tulis pertanyaan" value={q.text} onChange={(e) => ubah(i, { ...q, text: e.target.value })} />
@@ -118,7 +118,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={sibuk} onChange={(e) => unggah(i, e.target.files?.[0])} />
             </label>
           )}
-          {q.options.map((o, j) => (
+          {q.type !== "matching" && q.options.map((o, j) => (
             <div key={j} className="flex items-center gap-2">
               {q.type !== "short_answer" && <input type="radio" className="w-auto!" name={`benar-${schoolId}-${i}`} aria-label={`Pilihan ${j + 1} benar`} checked={o.correct}
                 onChange={() => ubah(i, { ...q, options: q.options.map((x, n) => ({ ...x, correct: n === j })) })} />}
@@ -126,6 +126,21 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
                 onChange={(e) => ubah(i, { ...q, options: q.options.map((x, n) => (n === j ? { ...x, text: e.target.value } : x)) })} />
             </div>
           ))}
+          {q.type === "matching" && (
+            <>
+              {q.options.map((o, j) => (
+                <div key={j} className="flex items-center gap-2">
+                  <input aria-label={`Pernyataan ${j + 1}`} placeholder={`Pernyataan ${j + 1}`} value={o.text}
+                    onChange={(e) => ubah(i, { ...q, options: q.options.map((x, n) => (n === j ? { ...x, text: e.target.value } : x)) })} />
+                  <input aria-label={`Pasangan ${j + 1}`} placeholder={`Pasangan ${j + 1}`} value={o.match ?? ""}
+                    onChange={(e) => ubah(i, { ...q, options: q.options.map((x, n) => (n === j ? { ...x, match: e.target.value } : x)) })} />
+                  {q.options.length > 2 && <button className="text-sm underline" aria-label={`Hapus pasangan ${j + 1}`}
+                    onClick={() => ubah(i, { ...q, options: q.options.filter((_, n) => n !== j) })}>Hapus</button>}
+                </div>
+              ))}
+              {q.options.length < 6 && <button className="text-sm underline" onClick={() => ubah(i, { ...q, options: [...q.options, { text: "", match: "", correct: true }] })}>Tambah pasangan</button>}
+            </>
+          )}
           {q.type === "short_answer" && (
             <button className="text-sm underline" onClick={() => ubah(i, { ...q, options: [...q.options, { text: "", correct: true }] })}>Tambah jawaban lain</button>
           )}
@@ -135,6 +150,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
         <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("multiple_choice")] })}>Tambah pilihan ganda</button>
         <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("true_false")] })}>Tambah benar/salah</button>
         <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("short_answer")] })}>Tambah isian</button>
+        <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("matching")] })}>Tambah menjodohkan</button>
       </div>
       <div className="flex flex-wrap gap-2">
         <button className="alt" disabled={sibuk} onClick={() => simpan("draft")}>{d.status === "published" ? "Tarik ke draf" : "Simpan draf"}</button>

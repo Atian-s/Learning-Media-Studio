@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { supabase, urlGambar } from "./lib/supabase";
 
-export type Sesi = { attempt: string; title: string; questions: { type?: string; text: string; image?: string | null; options: string[] }[] };
+export type Sesi = { attempt: string; title: string; questions: { type?: string; text: string; image?: string | null; options: string[]; choices?: string[] | null }[] };
 
 export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Sesi }) {
   const [kode, setKode] = useState(awal);
   const [nama, setNama] = useState("");
   const [sesi, setSesi] = useState<Sesi | null>(sesiAwal ?? null);
-  const [jawab, setJawab] = useState<(number | string | null)[]>(sesiAwal?.questions.map(() => null) ?? []);
+  const [jawab, setJawab] = useState<(number | string | string[] | null)[]>(sesiAwal?.questions.map(() => null) ?? []);
   const [hasil, setHasil] = useState<{ score: number; max: number } | null>(null);
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -53,7 +53,20 @@ export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Ses
             <input required maxLength={100} autoComplete="off" aria-label={`Jawaban soal ${i + 1}`} placeholder="Ketik jawaban"
               value={String(jawab[i] ?? "")} onChange={(e) => setJawab(jawab.map((x, n) => (n === i ? e.target.value : x)))} />
           )}
-          {q.options.map((o, j) => (
+          {q.type === "matching" && q.options.map((o, j) => {
+            const pilih = (jawab[i] as string[] | null) ?? q.options.map(() => "");
+            return (
+              <label key={j} className="block">
+                <span>{o}</span>
+                <select required className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" value={pilih[j]}
+                  onChange={(e) => setJawab(jawab.map((x, n) => (n === i ? pilih.map((v, m) => (m === j ? e.target.value : v)) : x)))}>
+                  <option value="">Pilih pasangan…</option>
+                  {q.choices?.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            );
+          })}
+          {q.type !== "matching" && q.options.map((o, j) => (
             <label key={j} className="flex items-center gap-2">
               <input type="radio" required className="w-auto!" name={`s${i}`} checked={jawab[i] === j}
                 onChange={() => setJawab(jawab.map((x, n) => (n === i ? j : x)))} />
