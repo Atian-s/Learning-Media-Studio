@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { supabase, urlGambar } from "./lib/supabase";
 
-export type Sesi = { attempt: string; title: string; questions: { text: string; image?: string | null; options: string[] }[] };
+export type Sesi = { attempt: string; title: string; questions: { type?: string; text: string; image?: string | null; options: string[] }[] };
 
 export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Sesi }) {
   const [kode, setKode] = useState(awal);
   const [nama, setNama] = useState("");
   const [sesi, setSesi] = useState<Sesi | null>(sesiAwal ?? null);
-  const [jawab, setJawab] = useState<(number | null)[]>(sesiAwal?.questions.map(() => null) ?? []);
+  const [jawab, setJawab] = useState<(number | string | null)[]>(sesiAwal?.questions.map(() => null) ?? []);
   const [hasil, setHasil] = useState<{ score: number; max: number } | null>(null);
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -49,6 +49,10 @@ export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Ses
         <fieldset key={i} className="card">
           <p className="font-semibold">{i + 1}. {q.text}</p>
           {q.image && <img src={urlGambar(q.image)} alt={`Gambar soal ${i + 1}`} className="max-h-72 max-w-full rounded-lg" />}
+          {q.type === "short_answer" && (
+            <input required maxLength={100} autoComplete="off" aria-label={`Jawaban soal ${i + 1}`} placeholder="Ketik jawaban"
+              value={String(jawab[i] ?? "")} onChange={(e) => setJawab(jawab.map((x, n) => (n === i ? e.target.value : x)))} />
+          )}
           {q.options.map((o, j) => (
             <label key={j} className="flex items-center gap-2">
               <input type="radio" required className="w-auto!" name={`s${i}`} checked={jawab[i] === j}

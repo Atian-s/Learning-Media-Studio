@@ -3,13 +3,14 @@ import { supabase, urlGambar } from "./lib/supabase";
 import Bagikan from "./Bagikan";
 
 type Opt = { text: string; correct: boolean };
-type Q = { type: "multiple_choice" | "true_false"; text: string; image: string | null; options: Opt[] };
+type Q = { type: "multiple_choice" | "true_false" | "short_answer"; text: string; image: string | null; options: Opt[] };
 type Item = { id: string; title: string; status: string; subject_id: string | null };
 type Draft = { id: string | null; title: string; status: string; subject_id: string | null; questions: Q[] };
 
 const baru = (type: Q["type"]): Q => ({
   type, text: "", image: null,
-  options: (type === "true_false" ? ["Benar", "Salah"] : ["", "", "", ""]).map((text, i) => ({ text, correct: i === 0 })),
+  options: (type === "true_false" ? ["Benar", "Salah"] : type === "short_answer" ? [""] : ["", "", "", ""])
+    .map((text, i) => ({ text, correct: type === "short_answer" || i === 0 })),
 });
 
 export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: string; admin: boolean }) {
@@ -103,7 +104,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
       {d.questions.map((q, i) => (
         <fieldset key={`${i}-${d.questions.length}`} className="space-y-2 rounded-xl border border-slate-200 p-3">
           <div className="flex justify-between">
-            <span className="font-semibold">Soal {i + 1} ({q.type === "true_false" ? "benar/salah" : "pilihan ganda"})</span>
+            <span className="font-semibold">Soal {i + 1} ({q.type === "true_false" ? "benar/salah" : q.type === "short_answer" ? "isian" : "pilihan ganda"})</span>
             <button className="text-sm underline" onClick={() => setD({ ...d, questions: d.questions.filter((_, n) => n !== i) })}>Hapus</button>
           </div>
           <input aria-label="Teks soal" placeholder="Tulis pertanyaan" value={q.text} onChange={(e) => ubah(i, { ...q, text: e.target.value })} />
@@ -119,17 +120,21 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
           )}
           {q.options.map((o, j) => (
             <div key={j} className="flex items-center gap-2">
-              <input type="radio" className="w-auto!" name={`benar-${schoolId}-${i}`} aria-label={`Pilihan ${j + 1} benar`} checked={o.correct}
-                onChange={() => ubah(i, { ...q, options: q.options.map((x, n) => ({ ...x, correct: n === j })) })} />
-              <input aria-label={`Pilihan ${j + 1}`} placeholder={`Pilihan ${j + 1}`} value={o.text} readOnly={q.type === "true_false"}
+              {q.type !== "short_answer" && <input type="radio" className="w-auto!" name={`benar-${schoolId}-${i}`} aria-label={`Pilihan ${j + 1} benar`} checked={o.correct}
+                onChange={() => ubah(i, { ...q, options: q.options.map((x, n) => ({ ...x, correct: n === j })) })} />}
+              <input aria-label={`Jawaban ${j + 1}`} placeholder={q.type === "short_answer" ? "Jawaban yang diterima" : `Pilihan ${j + 1}`} value={o.text} readOnly={q.type === "true_false"}
                 onChange={(e) => ubah(i, { ...q, options: q.options.map((x, n) => (n === j ? { ...x, text: e.target.value } : x)) })} />
             </div>
           ))}
+          {q.type === "short_answer" && (
+            <button className="text-sm underline" onClick={() => ubah(i, { ...q, options: [...q.options, { text: "", correct: true }] })}>Tambah jawaban lain</button>
+          )}
         </fieldset>
       ))}
       <div className="flex flex-wrap gap-2">
         <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("multiple_choice")] })}>Tambah pilihan ganda</button>
         <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("true_false")] })}>Tambah benar/salah</button>
+        <button className="alt" onClick={() => setD({ ...d, questions: [...d.questions, baru("short_answer")] })}>Tambah isian</button>
       </div>
       <div className="flex flex-wrap gap-2">
         <button className="alt" disabled={sibuk} onClick={() => simpan("draft")}>{d.status === "published" ? "Tarik ke draf" : "Simpan draf"}</button>
