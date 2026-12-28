@@ -3,6 +3,9 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import Auth from "./Auth";
 import Home from "./Home";
+import Siswa from "./Siswa";
+
+const kode = new URLSearchParams(window.location.search).get("kode");
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -29,10 +32,10 @@ export default function App() {
     <>
       <header className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
         <h1 className="font-bold">Learning Media Studio</h1>
-        {session && <button onClick={() => supabase.auth.signOut()} className="underline">Keluar</button>}
+        {session && kode === null && <button onClick={() => supabase.auth.signOut()} className="underline">Keluar</button>}
       </header>
       <main className="mx-auto max-w-2xl p-4">
-        {!siap ? <p>Memuat…</p> : !session ? <Auth /> : reset ? (
+        {kode !== null ? <Siswa awal={kode} /> : !siap ? <p>Memuat…</p> : !session ? <Auth /> : reset ? (
           <form onSubmit={ganti} className="card">
             <input type="password" required minLength={8} placeholder="Kata sandi baru" value={sandi} onChange={(e) => setSandi(e.target.value)} />
             <button className="btn">Simpan kata sandi</button>

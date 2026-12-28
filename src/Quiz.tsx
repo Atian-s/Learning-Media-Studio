@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import Bagikan from "./Bagikan";
 
 type Opt = { text: string; correct: boolean };
 type Q = { type: "multiple_choice" | "true_false"; text: string; options: Opt[] };
@@ -99,6 +100,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
         <button className="btn" disabled={sibuk} onClick={() => simpan("published")}>Publikasikan</button>
       </div>
       <p role="status" className="text-sm">{pesan}</p>
+      {d.id && <Bagikan key={d.id} mediaId={d.id} terbit={d.status === "published"} />}
     </div>
   );
 }
