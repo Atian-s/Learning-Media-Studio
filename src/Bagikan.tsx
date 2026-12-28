@@ -1,36 +1,62 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 
-type Nilai = { student_name: string; score: number; max_score: number; submitted_at: string };
+type Nilai = { student_name: string; class_name: string | null; score: number; max_score: number; submitted_at: string };
+type Kelas = { id: string; name: string };
 
-export default function Bagikan({ mediaId, terbit }: { mediaId: string; terbit: boolean }) {
+export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string; schoolId: string; terbit: boolean }) {
+  const [kelas, setKelas] = useState<Kelas[]>([]);
+  const [pilih, setPilih] = useState("");
+  const [saring, setSaring] = useState("");
   const [tautan, setTautan] = useState("");
   const [nilai, setNilai] = useState<Nilai[] | null>(null);
   const [pesan, setPesan] = useState("");
 
+  useEffect(() => {
+    supabase.from("classes").select("id,name").eq("school_id", schoolId).order("name")
+      .then(({ data, error }) => (error ? setPesan(error.message) : setKelas(data)));
+  }, [schoolId]);
+
   async function buat() {
-    const { data, error } = await supabase.rpc("create_access_code", { p_media: mediaId });
+    if (!pilih) return setPesan("Pilih kelas dahulu.");
+    const { data, error } = await supabase.rpc("create_access_code", { p_media: mediaId, p_class: pilih });
     if (error) return setPesan(error.message);
     setTautan(`${window.location.origin}/?kode=${data}`);
-    setPesan("Salin sekarang. Berlaku 7 hari; tautan sebelumnya tidak berlaku lagi.");
+    setPesan("Salin sekarang. Berlaku 7 hari; tautan lama untuk kelas ini tidak berlaku lagi.");
   }
   async function lihat() {
     const { data, error } = await supabase.rpc("quiz_results", { p_media: mediaId });
     if (error) return setPesan(error.message);
     setNilai(data as Nilai[]);
   }
+  const daftarKelas = [...new Set(nilai?.map((n) => n.class_name ?? "Tanpa kelas"))];
+  const tampil = nilai?.filter((n) => !saring || (n.class_name ?? "Tanpa kelas") === saring);
+  const gaya = "rounded-lg border border-slate-300 bg-white px-3 py-2";
+
   return (
     <div className="space-y-2 border-t border-slate-200 pt-3">
       <div className="flex flex-wrap gap-2">
-        {terbit && <button className="btn" onClick={buat}>Buat tautan siswa baru</button>}
+        {terbit && <>
+          <select aria-label="Kelas untuk tautan" className={gaya} value={pilih} onChange={(e) => { setPilih(e.target.value); setTautan(""); }}>
+            <option value="">Pilih kelas</option>
+            {kelas.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+          </select>
+          <button className="btn" onClick={buat}>Buat tautan siswa</button>
+        </>}
         <button className="alt" onClick={lihat}>Lihat / segarkan nilai</button>
       </div>
       {tautan && <input readOnly aria-label="Tautan siswa" value={tautan} onFocus={(e) => e.target.select()} />}
       <p role="status" className="text-sm">{pesan}</p>
       {nilai && !nilai.length && <p>Belum ada jawaban masuk.</p>}
-      {nilai?.map((n, i) => (
+      {!!nilai?.length && (
+        <select aria-label="Saring nilai per kelas" className={gaya} value={saring} onChange={(e) => setSaring(e.target.value)}>
+          <option value="">Semua kelas</option>
+          {daftarKelas.map((k) => <option key={k}>{k}</option>)}
+        </select>
+      )}
+      {tampil?.map((n, i) => (
         <div key={i} className="flex justify-between gap-2 text-sm">
-          <span>{n.student_name}</span>
+          <span>{n.student_name} · {n.class_name ?? "Tanpa kelas"}</span>
           <span>{n.score}/{n.max_score} · {new Date(n.submitted_at).toLocaleString("id-ID")}</span>
         </div>
       ))}
