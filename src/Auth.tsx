@@ -24,7 +24,7 @@ export default function Auth() {
 
   return (
     <form onSubmit={kirim} className="card mx-auto mt-12 max-w-sm">
-      <h2 className="text-xl font-bold">{daftar ? "Daftar akun guru" : "Masuk"}</h2>
+      <h2 className="text-xl font-bold">{daftar ? "Daftar akun" : "Masuk"}</h2>
       {daftar && <input required placeholder="Nama lengkap" value={f.nama} onChange={isi("nama")} />}
       <input required type="email" placeholder="Email" value={f.email} onChange={isi("email")} />
       <input required type="password" minLength={8} placeholder="Kata sandi (min. 8)" value={f.sandi} onChange={isi("sandi")} />

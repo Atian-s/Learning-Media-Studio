@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import Quiz from "./Quiz";
 import Akademik from "./Akademik";
+import DaftarSiswa from "./DaftarSiswa";
+import Tugas from "./Tugas";
 import Dashboard from "./Dashboard";
 
 type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
@@ -39,19 +41,41 @@ export default function Home({ uid }: { uid: string }) {
             <>
               {m.role === "school_admin" && <Admin schoolId={m.school_id} />}
               {m.role === "school_admin" && <Akademik schoolId={m.school_id} />}
+              {m.role === "school_admin" && <DaftarSiswa schoolId={m.school_id} />}
+              {m.role === "student" && <Tugas schoolId={m.school_id} />}
               {m.role !== "student" && <Dashboard schoolId={m.school_id} />}
               {m.role !== "student" && <Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
             </>
           )}
         </section>
       ))}
+      {list.every((m) => m.role === "student") && <GabungKelas selesai={muat} />}
       <form onSubmit={gabung} className="card">
-        <label className="block font-semibold" htmlFor="kode">Gabung ke sekolah</label>
+        <label className="block font-semibold" htmlFor="kode">Gabung sebagai guru</label>
         <input id="kode" required placeholder="Kode sekolah" value={kode} onChange={(e) => setKode(e.target.value)} />
         <button className="btn">Kirim permohonan</button>
         <p role="status" className="text-sm">{pesan}</p>
       </form>
     </div>
+  );
+}
+
+function GabungKelas({ selesai }: { selesai: () => void }) {
+  const [kode, setKode] = useState("");
+  const [pesan, setPesan] = useState("");
+  async function kirim(e: React.FormEvent) {
+    e.preventDefault();
+    const { error } = await supabase.rpc("join_class", { p_code: kode });
+    setPesan(error ? error.message : "Permohonan terkirim. Tunggu persetujuan admin.");
+    selesai();
+  }
+  return (
+    <form onSubmit={kirim} className="card">
+      <label className="block font-semibold" htmlFor="kelas">Gabung sebagai siswa</label>
+      <input id="kelas" required placeholder="Kode kelas" value={kode} onChange={(e) => setKode(e.target.value)} />
+      <button className="btn">Kirim permohonan</button>
+      <p role="status" className="text-sm">{pesan}</p>
+    </form>
   );
 }
 
@@ -61,7 +85,7 @@ function Admin({ schoolId }: { schoolId: string }) {
   const muat = useCallback(async () => {
     const { data, error } = await supabase.from("school_memberships")
       .select("id,profiles!school_memberships_user_id_fkey(full_name)")
-      .eq("school_id", schoolId).eq("status", "pending");
+      .eq("school_id", schoolId).eq("status", "pending").eq("role", "teacher");
     if (error) return setPesan(error.message);
     setReq(data as unknown as Req[]);
   }, [schoolId]);

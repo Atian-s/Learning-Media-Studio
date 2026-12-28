@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { supabase } from "./lib/supabase";
 
-type Sesi = { attempt: string; title: string; questions: { text: string; options: string[] }[] };
+export type Sesi = { attempt: string; title: string; questions: { text: string; options: string[] }[] };
 
-export default function Siswa({ awal }: { awal: string }) {
+export default function Siswa({ awal, sesiAwal }: { awal: string; sesiAwal?: Sesi }) {
   const [kode, setKode] = useState(awal);
   const [nama, setNama] = useState("");
-  const [sesi, setSesi] = useState<Sesi | null>(null);
-  const [jawab, setJawab] = useState<(number | null)[]>([]);
+  const [sesi, setSesi] = useState<Sesi | null>(sesiAwal ?? null);
+  const [jawab, setJawab] = useState<(number | null)[]>(sesiAwal?.questions.map(() => null) ?? []);
   const [hasil, setHasil] = useState<{ score: number; max: number } | null>(null);
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -30,7 +30,7 @@ export default function Siswa({ awal }: { awal: string }) {
   if (hasil) return (
     <div className="card text-center">
       <h2 className="text-xl font-bold">Jawaban terkirim</h2>
-      <p>{nama}, skor Anda <strong>{hasil.score}</strong> dari {hasil.max}.</p>
+      <p>{nama && `${nama}, `}Skor Anda <strong>{hasil.score}</strong> dari {hasil.max}.</p>
     </div>
   );
   if (!sesi) return (
