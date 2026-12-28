@@ -1,6 +1,49 @@
 @import "tailwindcss";
-body{font-family:Inter,system-ui,sans-serif;@apply bg-slate-50 text-slate-900}
-input{@apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2}
-.btn{@apply rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50}
-.alt{@apply rounded-lg border border-slate-300 bg-white px-4 py-2}
-.card{@apply space-y-3 rounded-2xl border border-slate-200 bg-white p-5}
+
+:root{
+  --tinta:#132635; --redup:#2f4658; --latar:#b4c6d0; --panel:#cbd9e0; --terang:#e4eef3;
+  --sisi:#27405a; --teal:#1f6873; --teal-tua:#17525b;
+  --timbul:6px 8px 16px rgb(31 54 74/.28), -3px -3px 10px rgb(255 255 255/.45), inset 1.5px 1.5px 1px rgb(255 255 255/.7), inset -2px -2px 4px rgb(31 54 74/.14);
+  --cekung:inset 3px 3px 6px rgb(31 54 74/.22), inset -2px -2px 4px rgb(255 255 255/.8);
+}
+body{font-family:Nunito,system-ui,sans-serif;background:linear-gradient(160deg,#c2d2da,var(--latar) 60%,#a5bac6) fixed;color:var(--tinta);min-height:100vh}
+
+input:not([type=checkbox],[type=radio]),select,textarea{
+  width:100%;min-height:44px;border-radius:14px;border:1px solid #7f97a7;background:var(--terang);padding:.5rem .85rem;box-shadow:var(--cekung)}
+input::placeholder,textarea::placeholder{color:#4a6072}
+input[type=checkbox],input[type=radio]{width:1.15rem;height:1.15rem;flex:none;accent-color:var(--teal)}
+select.pendek,div>select[aria-label^="Kelas"],select[aria-label^="Saring"]{width:auto}
+:focus-visible{outline:3px solid #0b4f9c;outline-offset:2px}
+
+.btn,.alt{min-height:44px;border-radius:999px;padding:.5rem 1.15rem;font-weight:700;box-shadow:var(--timbul);transition:transform .15s,filter .15s}
+.btn{background:linear-gradient(160deg,#2a7d88,var(--teal-tua));color:#fff}
+.alt{background:var(--terang);color:var(--tinta)}
+.btn:hover,.alt:hover{filter:brightness(1.06)}
+.btn:active,.alt:active{transform:translateY(2px)}
+.btn:disabled,.alt:disabled{opacity:.55}
+.card{display:flex;flex-direction:column;gap:.75rem;border-radius:24px;background:var(--panel);padding:1.15rem;box-shadow:var(--timbul);min-width:0}
+.card h3{font-weight:800}
+.card button.underline{min-height:36px}
+
+.kerangka{display:flex;flex-direction:column;gap:1rem;padding:.75rem;max-width:1180px;margin:0 auto}
+.sisi{display:flex;flex-direction:column;gap:.75rem;border-radius:24px;background:var(--sisi);color:#eaf2f7;padding:.9rem;box-shadow:var(--timbul);min-width:0}
+.menu{display:flex;flex-wrap:wrap;gap:.4rem}
+.menu button{display:flex;align-items:center;gap:.65rem;flex:none;min-height:44px;border-radius:16px;padding:.5rem .9rem;font-weight:700;text-align:left}
+.menu button:hover{background:rgb(255 255 255/.12)}
+.menu button[aria-current=page]{background:var(--terang);color:var(--tinta);box-shadow:var(--timbul)}
+.sisi :focus-visible{outline-color:#9fe0ea}
+.keluar{display:flex;align-items:center;gap:.5rem;min-height:44px;font-weight:700}
+@media (min-width:900px){
+  .kerangka{flex-direction:row;align-items:flex-start;padding:1.25rem}
+  .sisi{width:230px;flex:none;position:sticky;top:1.25rem;min-height:calc(100vh - 2.5rem)}
+  .menu{flex-direction:column;flex-wrap:nowrap}
+}
+
+.banner{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#2b4358,#3d5a70);color:#fff;padding:1.4rem;box-shadow:var(--timbul);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.banner .alt{background:linear-gradient(160deg,#2a7d88,var(--teal-tua));color:#fff}
+.angka{border-radius:22px;padding:1rem;box-shadow:var(--timbul);min-width:0}
+.ikon-timbul{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--terang);color:var(--sisi);box-shadow:var(--timbul)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.card>button:not(.w-full){align-self:flex-start}
+.card>button.alt.flex{align-self:stretch}

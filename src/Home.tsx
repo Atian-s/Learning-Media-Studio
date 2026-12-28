@@ -8,12 +8,27 @@ import Materi from "./Materi";
 import Rekap from "./Rekap";
 import MateriSiswa from "./MateriSiswa";
 import Dashboard from "./Dashboard";
+import BerandaSiswa from "./BerandaSiswa";
+import { Ikon, type NamaIkon } from "./ui";
 
 type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
 type Req = { id: string; status: string; profiles: { full_name: string } | null };
 
+type Menu = [string, string, NamaIkon];
+const menuPeran: Record<string, Menu[]> = {
+  school_admin: [["beranda", "Beranda", "beranda"], ["kuis", "Kuis", "kuis"], ["materi", "Materi", "materi"], ["rekap", "Rekap nilai", "rekap"],
+    ["siswa", "Siswa", "siswa"], ["guru", "Guru", "guru"], ["akademik", "Kelas & mapel", "kelas"]],
+  teacher: [["beranda", "Beranda", "beranda"], ["kuis", "Kuis", "kuis"], ["materi", "Materi", "materi"], ["rekap", "Rekap nilai", "rekap"]],
+  student: [["beranda", "Beranda", "beranda"], ["tugas", "Tugas", "kuis"], ["materi", "Materi", "materi"]],
+};
+
 export default function Home({ uid }: { uid: string }) {
   const [list, setList] = useState<M[] | null>(null);
+  const [nama, setNama] = useState("");
+  const [sekolah, setSekolah] = useState("");
+  const [menu, setMenu] = useState("beranda");
+  // Halaman yang pernah dibuka tetap dipasang agar isian dan kuis berjalan tidak hilang saat pindah menu
+  const [dibuka, setDibuka] = useState<string[]>([]);
   const [kode, setKode] = useState("");
   const [pesan, setPesan] = useState("");
 
@@ -24,6 +39,10 @@ export default function Home({ uid }: { uid: string }) {
     setList(data as unknown as M[]);
   }, [uid]);
   useEffect(() => { muat(); }, [muat]);
+  useEffect(() => {
+    supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle()
+      .then(({ data }) => setNama(data?.full_name ?? ""));
+  }, [uid]);
 
   async function gabung(e: React.FormEvent) {
     e.preventDefault();
@@ -31,37 +50,80 @@ export default function Home({ uid }: { uid: string }) {
     setPesan(error ? error.message : "Permohonan terkirim.");
     muat();
   }
-  if (!list) return <p>{pesan || "Memuat…"}</p>;
+
+  const aktif = list?.filter((m) => m.status === "active") ?? [];
+  const m = aktif.find((x) => x.id === sekolah) ?? aktif[0];
+  const daftarMenu: Menu[] = [...(m ? menuPeran[m.role] : []), ["gabung", m ? "Gabung sekolah" : "Beranda", m ? "gabung" : "beranda"]];
+  const kini = daftarMenu.some(([k]) => k === menu) ? menu : daftarMenu[0][0];
+  function buka(k: string) {
+    setMenu(k);
+    setDibuka((d) => (d.includes(k) ? d : [...d, k]));
+  }
+  const halaman = (k: string, isi: React.ReactNode) =>
+    (kini === k || dibuka.includes(k)) && <div key={k} hidden={kini !== k} className="space-y-4">{isi}</div>;
 
   return (
-    <div className="space-y-4">
-      {list.map((m) => (
-        <section key={m.id} className="card">
-          <h2 className="text-lg font-bold">{m.schools?.name}</h2>
-          {m.status !== "active" ? (
-            <p>{m.status === "pending" ? "Menunggu persetujuan admin sekolah." : "Akses ditolak atau dinonaktifkan. Hubungi admin sekolah."}</p>
-          ) : (
-            <>
-              {m.role === "school_admin" && <Admin schoolId={m.school_id} />}
-              {m.role === "school_admin" && <Akademik schoolId={m.school_id} />}
-              {m.role === "school_admin" && <DaftarSiswa schoolId={m.school_id} />}
-              {m.role === "student" && <Tugas schoolId={m.school_id} />}
-              {m.role === "student" && <MateriSiswa schoolId={m.school_id} />}
-              {m.role !== "student" && <Dashboard schoolId={m.school_id} />}
-              {m.role !== "student" && <Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
-              {m.role !== "student" && <Rekap schoolId={m.school_id} />}
-              {m.role !== "student" && <Materi schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
-            </>
-          )}
-        </section>
-      ))}
-      {list.every((m) => m.role === "student") && <GabungKelas selesai={muat} />}
-      <form onSubmit={gabung} className="card">
-        <label className="block font-semibold" htmlFor="kode">Gabung sebagai guru</label>
-        <input id="kode" required placeholder="Kode sekolah" value={kode} onChange={(e) => setKode(e.target.value)} />
-        <button className="btn">Kirim permohonan</button>
-        <p role="status" className="text-sm">{pesan}</p>
-      </form>
+    <div className="kerangka">
+      <aside className="sisi">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-extrabold">Learning Media Studio</p>
+            <p className="truncate text-sm">{m?.schools?.name ?? nama}</p>
+          </div>
+          <button className="keluar" onClick={() => supabase.auth.signOut()}><Ikon n="keluar" /> Keluar</button>
+        </div>
+        {aktif.length > 1 && (
+          <select aria-label="Pilih sekolah" className="text-slate-900" value={m?.id}
+            onChange={(e) => { setSekolah(e.target.value); setDibuka([]); setMenu("beranda"); }}>
+            {aktif.map((x) => <option key={x.id} value={x.id}>{x.schools?.name}</option>)}
+          </select>
+        )}
+        <nav aria-label="Menu utama" className="menu">
+          {daftarMenu.map(([k, label, ikon]) => (
+            <button key={k} aria-current={kini === k ? "page" : undefined} onClick={() => buka(k)}><Ikon n={ikon} />{label}</button>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="min-w-0 flex-1 space-y-4">
+        {!list ? <p role="status">{pesan || "Memuat…"}</p> : <>
+          <h1 className="text-3xl font-extrabold">{daftarMenu.find(([k]) => k === kini)![1]}</h1>
+          {m && <div key={m.id} className="space-y-4">
+            {kini === "beranda" && (m.role === "student"
+              ? <BerandaSiswa schoolId={m.school_id} nama={nama} buka={buka} />
+              : <Dashboard schoolId={m.school_id} nama={nama} buka={buka} />)}
+            {m.role === "student" && <>
+              {halaman("tugas", <section className="card"><Tugas schoolId={m.school_id} /></section>)}
+              {halaman("materi", <section className="card"><MateriSiswa schoolId={m.school_id} /></section>)}
+            </>}
+            {m.role !== "student" && <>
+              {halaman("kuis", <section className="card"><Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} /></section>)}
+              {halaman("materi", <section className="card"><Materi schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} /></section>)}
+              {halaman("rekap", <section className="card"><Rekap schoolId={m.school_id} /></section>)}
+            </>}
+            {m.role === "school_admin" && <>
+              {halaman("siswa", <section className="card"><DaftarSiswa schoolId={m.school_id} /></section>)}
+              {halaman("guru", <section className="card"><Admin schoolId={m.school_id} /></section>)}
+              {halaman("akademik", <section className="card"><Akademik schoolId={m.school_id} /></section>)}
+            </>}
+          </div>}
+          {kini === "gabung" && <>
+            {list.filter((x) => x.status !== "active").map((x) => (
+              <section key={x.id} className="card">
+                <h2 className="text-lg font-bold">{x.schools?.name}</h2>
+                <p>{x.status === "pending" ? "Menunggu persetujuan admin sekolah." : "Akses ditolak atau dinonaktifkan. Hubungi admin sekolah."}</p>
+              </section>
+            ))}
+            {list.every((x) => x.role === "student") && <GabungKelas selesai={muat} />}
+            <form onSubmit={gabung} className="card">
+              <label className="block font-semibold" htmlFor="kode">Gabung sebagai guru</label>
+              <input id="kode" required placeholder="Kode sekolah" value={kode} onChange={(e) => setKode(e.target.value)} />
+              <button className="btn">Kirim permohonan</button>
+              <p role="status" className="text-sm">{pesan}</p>
+            </form>
+          </>}
+        </>}
+      </main>
     </div>
   );
 }

@@ -2,8 +2,8 @@
 
 ## 1. Supabase
 1. Buat project baru di supabase.com.
-2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 014.
-   Sudah pernah memasang sampai 013? Cukup jalankan `014_ujian_aman.sql`, lalu deploy ulang aplikasinya.
+2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 015.
+   Sudah pernah memasang? Jalankan hanya file yang belum dijalankan (v11 ke v12: `015_grafik_dashboard.sql`), lalu deploy ulang.
 3. Authentication > URL Configuration: isi Site URL dan Redirect URLs dengan `http://localhost:5173`.
 
 ## 2. Jalankan di komputer (perlu Node.js LTS)

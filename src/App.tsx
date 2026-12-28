@@ -28,11 +28,11 @@ export default function App() {
     if (error) return setPesan(error.message);
     setReset(false);
   }
+  if (kode === null && siap && session && !reset) return <Home uid={session.user.id} />;
   return (
     <>
-      <header className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+      <header className="flex items-center justify-between bg-[#27405a] px-4 py-3 text-white">
         <h1 className="font-bold">Learning Media Studio</h1>
-        {session && kode === null && <button onClick={() => supabase.auth.signOut()} className="underline">Keluar</button>}
       </header>
       <main className="mx-auto max-w-2xl p-4">
         {kode !== null ? <Siswa awal={kode} /> : !siap ? <p>Memuat…</p> : !session ? <Auth /> : reset ? (
@@ -41,7 +41,7 @@ export default function App() {
             <button className="btn">Simpan kata sandi</button>
             <p role="status">{pesan}</p>
           </form>
-        ) : <Home uid={session.user.id} />}
+        ) : null}
       </main>
     </>
   );
