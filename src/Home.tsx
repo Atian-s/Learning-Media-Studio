@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import Quiz from "./Quiz";
+import Dashboard from "./Dashboard";
 
 type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
 type Req = { id: string; profiles: { full_name: string } | null };
@@ -36,6 +37,7 @@ export default function Home({ uid }: { uid: string }) {
           ) : (
             <>
               {m.role === "school_admin" && <Admin schoolId={m.school_id} />}
+              {m.role !== "student" && <Dashboard schoolId={m.school_id} />}
               {m.role !== "student" && <Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
             </>
           )}
