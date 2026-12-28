@@ -35,6 +35,12 @@ export default function DaftarSiswa({ schoolId }: { schoolId: string }) {
     await muat();
     setPesan(gagal ? `${gagal} siswa gagal disetujui. Coba lagi.` : `${daftar.length} siswa disetujui.`);
   }
+  async function resetSandi(s: Siswa) {
+    const sandi = window.prompt(`Kata sandi baru untuk ${s.profiles?.full_name || "siswa ini"} (min. 8):`);
+    if (sandi === null) return;
+    const { data, error } = await supabase.rpc("reset_sandi_siswa", { p_membership: s.id, p_sandi: sandi });
+    setPesan(error ? error.message : `Kata sandi diganti. Nama pengguna: ${data}`);
+  }
   const label: Record<string, string> = { pending: "menunggu", active: "aktif", rejected: "ditolak", suspended: "nonaktif" };
   return (
     <div className="space-y-2">
@@ -56,6 +62,7 @@ export default function DaftarSiswa({ schoolId }: { schoolId: string }) {
                 {s.status !== "active" && <button className="btn" onClick={() => ubah(s.id, "active")}>Setujui</button>}
                 {s.status === "pending" && <button className="alt" onClick={() => ubah(s.id, "rejected")}>Tolak</button>}
                 {s.status === "active" && <button className="alt" onClick={() => ubah(s.id, "suspended")}>Nonaktifkan</button>}
+                <button className="text-sm underline" onClick={() => resetSandi(s)}>Reset sandi</button>
               </div>
             ))}
           </details>
