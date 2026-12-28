@@ -18,36 +18,74 @@ export const Ikon = ({ n, s = 22 }: { n: NamaIkon; s?: number }) => (
   </svg>
 );
 
-const warna = ["#8cc4c2", "#b7cbd8", "#e4f4fb", "#a7a9d0"];
-export function Angka({ i, ikon, label, nilai, ket }: { i: number; ikon: NamaIkon; label: string; nilai: string | number; ket: string }) {
+export function Ubin({ i, ikon, judul, nilai, ket, aksi }: { i: number; ikon: NamaIkon; judul: string; nilai?: number; ket: string; aksi: () => void }) {
   return (
-    <div className="angka" style={{ background: warna[i % 4] }}>
-      <span className="ikon-timbul"><Ikon n={ikon} /></span>
-      <p className="mt-3 text-sm font-bold">{label}</p>
-      <p className="text-3xl font-extrabold">{nilai}</p>
-      <p className="text-xs">{ket}</p>
-    </div>
+    <button className={`ubin w${i % 4}`} onClick={aksi}>
+      <span><Ikon n={ikon} /></span>
+      {nilai !== undefined && <strong className="text-2xl font-extrabold">{nilai}</strong>}
+      <strong className="text-sm">{judul}</strong>
+      <small>{ket}</small>
+    </button>
   );
 }
 
-export function Banner({ nama, pesan, tombol, aksi }: { nama: string; pesan: string; tombol: string; aksi: () => void }) {
+// Meter setengah lingkaran, nilai 0-100
+export function Meter({ judul, ket, nilai, satuan = "", warna }: { judul: string; ket: string; nilai: number | null; satuan?: string; warna: "hijau" | "jingga" }) {
+  const c = warna === "hijau" ? "#4ade80" : "#f7893b";
+  return (
+    <section className={`card meter ${warna}`}>
+      <div><h3>{judul}</h3><p className="text-sm">{ket}</p></div>
+      <svg viewBox="0 0 200 112" className="mx-auto w-full" style={{ maxWidth: 240 }} role="img" aria-label={`${judul}: ${nilai ?? "belum ada data"}${nilai === null ? "" : satuan}`}>
+        <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="#ffffff" strokeOpacity=".16" strokeWidth="13" strokeLinecap="round" />
+        {!!nilai && <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke={c} strokeWidth="13" strokeLinecap="round" pathLength={100} strokeDasharray={`${nilai} 100`} />}
+        <text x="100" y="96" textAnchor="middle" fill="#fff" fontSize="38" fontWeight="800">{nilai === null ? "–" : `${nilai}${satuan}`}</text>
+      </svg>
+    </section>
+  );
+}
+
+export function Sambutan({ nama }: { nama: string }) {
   const jam = new Date().getHours();
   const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
   return (
-    <div className="banner">
-      <div className="space-y-2">
-        <h2 className="text-2xl font-extrabold">{salam}{nama && `, ${nama.split(" ")[0]}`}!</h2>
-        <p>{pesan}</p>
-        <button className="alt" onClick={aksi}>{tombol}</button>
-      </div>
-      {/* Ilustrasi buku dan topi wisuda */}
-      <svg className="hidden shrink-0 sm:block" width="190" height="140" viewBox="0 0 190 140" aria-hidden="true">
-        <ellipse cx="95" cy="128" rx="82" ry="8" fill="#000" opacity=".22" />
-        <rect x="28" y="98" width="132" height="26" rx="9" fill="#2a7d88" /><rect x="40" y="104" width="120" height="14" rx="5" fill="#e4eef3" />
-        <rect x="42" y="72" width="112" height="26" rx="9" fill="#8586b8" /><rect x="52" y="78" width="102" height="14" rx="5" fill="#e4eef3" />
-        <path d="M98 12 156 36 98 60 40 36Z" fill="#132635" /><path d="M67 49v18c16 11 46 11 62 0V49L98 62Z" fill="#1d3a52" />
-        <path d="M145 40v26" stroke="#e8c468" strokeWidth="4" strokeLinecap="round" /><circle cx="145" cy="68" r="6" fill="#e8c468" />
+    <section className="sambutan">
+      <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 70 70 25l60 40 70-55 80 60 60-35 60 40v25H0Z" fill="#1b2c4a" />
+        <path d="M0 85 90 55l80 30 90-35 140 40v10H0Z" fill="#0f1d33" />
       </svg>
-    </div>
+      <div>
+        <p className="text-sm">{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+        <h2 className="mt-3 text-2xl font-extrabold">{salam}{nama && `, ${nama.split(" ")[0]}`}!</h2>
+      </div>
+    </section>
+  );
+}
+
+// Ilustrasi ruang belajar di malam hari
+export function Pahlawan({ pesan, tombol, aksi }: { pesan: string; tombol: string; aksi: () => void }) {
+  return (
+    <section className="pahlawan">
+      <svg viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="sinar"><stop offset="0" stopColor="#ffb45e" stopOpacity=".75" /><stop offset="1" stopColor="#ffb45e" stopOpacity="0" /></radialGradient>
+        </defs>
+        <rect width="600" height="340" fill="#1c2734" />
+        {Array.from({ length: 12 }, (_, i) => <rect key={i} x={360 + i * 20} width="8" height="250" fill="#4a3324" />)}
+        <rect x="40" y="30" width="170" height="130" rx="8" fill="#10294a" stroke="#3b546f" strokeWidth="5" />
+        <circle cx="165" cy="68" r="18" fill="#ffe3a8" /><path d="M125 30v130M40 95h170" stroke="#3b546f" strokeWidth="4" />
+        <circle cx="445" cy="120" r="120" fill="url(#sinar)" />
+        <rect y="235" width="600" height="16" fill="#7a5232" /><rect y="251" width="600" height="89" fill="#2b2320" />
+        <path d="M470 235V130l-30-30" stroke="#0d131c" strokeWidth="7" fill="none" /><path d="m410 112 38-34 22 26-30 30Z" fill="#f7893b" />
+        <rect x="210" y="120" width="170" height="100" rx="10" fill="#0b1522" stroke="#516a86" strokeWidth="5" />
+        <path d="M232 148h80M232 166h126M232 184h100" stroke="#4fd1c5" strokeWidth="6" strokeLinecap="round" /><path d="M282 220h26v15h-26z" fill="#516a86" />
+        <rect x="70" y="215" width="95" height="20" rx="4" fill="#2a7d88" /><rect x="80" y="196" width="78" height="19" rx="4" fill="#7b6fae" /><rect x="74" y="178" width="88" height="18" rx="4" fill="#c9653f" />
+        <path d="M535 235c-4-50-34-60-40-72 30 4 40 26 42 40 2-34 20-56 40-62-4 24-16 40-30 52 14-10 30-10 40-6-14 20-34 24-46 26l-2 22Z" fill="#2f7d55" />
+        <path d="M515 215h50l-8 34h-34Z" fill="#1a232e" />
+      </svg>
+      <div>
+        <p className="font-bold">{pesan}</p>
+        <button className="btn" onClick={aksi}>{tombol}</button>
+      </div>
+    </section>
   );
 }

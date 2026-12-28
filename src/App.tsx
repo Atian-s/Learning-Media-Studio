@@ -31,7 +31,7 @@ export default function App() {
   if (kode === null && siap && session && !reset) return <Home uid={session.user.id} />;
   return (
     <>
-      <header className="flex items-center justify-between bg-[#27405a] px-4 py-3 text-white">
+      <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 text-white">
         <h1 className="font-bold">Learning Media Studio</h1>
       </header>
       <main className="mx-auto max-w-2xl p-4">

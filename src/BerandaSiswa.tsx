@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { Angka, Banner } from "./ui";
+import { Meter, Pahlawan, Sambutan, Ubin } from "./ui";
 
 type R = { belum: number; selesai: number; rata: number | null; materi: number };
 
@@ -22,13 +22,20 @@ export default function BerandaSiswa({ schoolId, nama, buka }: { schoolId: strin
   }, [schoolId]);
   return (
     <div className="space-y-4">
-      <Banner nama={nama} pesan={r?.belum ? `Ada ${r.belum} kuis menunggu Anda.` : "Yuk, lanjutkan belajar hari ini."} tombol="Lihat tugas" aksi={() => buka("tugas")} />
-      {r && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Angka i={0} ikon="kuis" label="Belum dikerjakan" nilai={r.belum} ket="kuis aktif" />
-        <Angka i={1} ikon="rekap" label="Selesai" nilai={r.selesai} ket="dari tugas aktif" />
-        <Angka i={2} ikon="bintang" label="Rata-rata nilai" nilai={r.rata ?? "–"} ket="tugas aktif, skala 0–100" />
-        <Angka i={3} ikon="materi" label="Materi" nilai={r.materi} ket="untuk kelas Anda" />
-      </div>}
+      <div className="papan">
+        <div className="kolom">
+          <Sambutan nama={nama} />
+          <Meter warna="jingga" judul="Rata-rata nilai" ket="Tugas aktif, skala 0–100" nilai={r?.rata ?? null} />
+        </div>
+        <div className="kolom">
+          <Pahlawan pesan={r?.belum ? `Ada ${r.belum} kuis menunggu Anda.` : "Yuk, lanjutkan belajar hari ini."} tombol="Lihat tugas" aksi={() => buka("tugas")} />
+          <div className="petak">
+            <Ubin i={0} ikon="kuis" judul="Belum dikerjakan" nilai={r?.belum} ket="Kuis aktif" aksi={() => buka("tugas")} />
+            <Ubin i={3} ikon="bintang" judul="Selesai" nilai={r?.selesai} ket="Dari tugas aktif" aksi={() => buka("tugas")} />
+            <Ubin i={2} ikon="materi" judul="Materi" nilai={r?.materi} ket="Untuk kelas Anda" aksi={() => buka("materi")} />
+          </div>
+        </div>
+      </div>
       <p role="status">{pesan}</p>
     </div>
   );

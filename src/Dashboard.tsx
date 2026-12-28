@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { Angka, Banner, Ikon } from "./ui";
+import { Ikon, Meter, Pahlawan, Sambutan, Ubin } from "./ui";
 
 type Data = {
   kuis: number; terbit: number; pengerjaan: number; rata: number | null;
@@ -8,7 +8,7 @@ type Data = {
   terbaru: { title: string; student_name: string; score: number; max_score: number; submitted_at: string }[];
 };
 
-export default function Dashboard({ schoolId, nama, buka }: { schoolId: string; nama: string; buka: (menu: string) => void }) {
+export default function Dashboard({ schoolId, nama, admin, buka }: { schoolId: string; nama: string; admin: boolean; buka: (menu: string) => void }) {
   const [d, setD] = useState<Data | null>(null);
   const [pesan, setPesan] = useState("");
 
@@ -20,17 +20,29 @@ export default function Dashboard({ schoolId, nama, buka }: { schoolId: string; 
   }, [schoolId]);
   useEffect(() => { muat(); }, [muat]);
 
+  const total = d?.sebaran?.reduce((x, y) => x + y, 0) ?? 0;
   return (
     <div className="space-y-4">
-      <Banner nama={nama} pesan="Siapkan kuis atau materi berikutnya untuk kelas Anda." tombol="Buat kuis" aksi={() => buka("kuis")} />
-      {!d ? <p role="status">{pesan || "Memuat ringkasan…"}</p> : <>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Angka i={0} ikon="kuis" label="Jumlah kuis" nilai={d.kuis} ket="termasuk draf" />
-          <Angka i={1} ikon="materi" label="Kuis terbit" nilai={d.terbit} ket="siap ditugaskan" />
-          <Angka i={2} ikon="siswa" label="Pengerjaan" nilai={d.pengerjaan} ket="jawaban masuk" />
-          <Angka i={3} ikon="bintang" label="Rata-rata nilai" nilai={d.rata ?? "–"} ket="skala 0–100" />
+      <div className="papan">
+        <div className="kolom">
+          <Sambutan nama={nama} />
+          {d?.sebaran && <Meter warna="hijau" judul="Nilai 70 ke atas" ket="Dari semua pengerjaan" satuan="%"
+            nilai={total ? Math.round(((d.sebaran[0] + d.sebaran[1]) / total) * 100) : null} />}
+          {d && <Meter warna="jingga" judul="Rata-rata nilai" ket="Skala 0–100" nilai={d.rata} />}
         </div>
-        {d.waktu && d.sebaran && <div className="grid gap-4 lg:grid-cols-2">
+        <div className="kolom">
+          <Pahlawan pesan="Siapkan kuis berikutnya untuk kelas Anda." tombol="Buat kuis" aksi={() => buka("kuis")} />
+          <div className="petak">
+            <Ubin i={0} ikon="kuis" judul="Kuis" nilai={d?.kuis} ket={`${d?.terbit ?? 0} terbit`} aksi={() => buka("kuis")} />
+            <Ubin i={1} ikon="rekap" judul="Pengerjaan" nilai={d?.pengerjaan} ket="Buka rekap nilai" aksi={() => buka("rekap")} />
+            <Ubin i={2} ikon="materi" judul="Materi" ket="Kelola materi" aksi={() => buka("materi")} />
+            {admin ? <Ubin i={3} ikon="siswa" judul="Siswa" ket="Kelola dan setujui" aksi={() => buka("siswa")} />
+              : <Ubin i={3} ikon="bintang" judul="Kuis terbit" nilai={d?.terbit} ket="Siap ditugaskan" aksi={() => buka("kuis")} />}
+          </div>
+        </div>
+      </div>
+      {!d ? <p role="status">{pesan || "Memuat ringkasan…"}</p> : <>
+        {d.waktu && d.sebaran && <div className="papan rata">
           <Mingguan waktu={d.waktu} />
           <Sebaran jumlah={d.sebaran} />
         </div>}
@@ -41,7 +53,7 @@ export default function Dashboard({ schoolId, nama, buka }: { schoolId: string; 
           </div>
           {!d.terbaru.length && <p className="text-sm">Belum ada siswa yang mengirim jawaban.</p>}
           {d.terbaru.map((t, i) => (
-            <div key={i} className="flex items-center gap-3 border-t border-white/60 pt-2 text-sm">
+            <div key={i} className="flex items-center gap-3 border-t border-slate-200 pt-2 text-sm">
               <span className="ikon-timbul"><Ikon n="kuis" /></span>
               <span className="min-w-0 flex-1"><strong className="block">{t.student_name}</strong>{t.title}</span>
               <span className="text-right"><strong className="block">{t.score}/{t.max_score}</strong>{new Date(t.submitted_at).toLocaleDateString("id-ID")}</span>
@@ -67,7 +79,7 @@ function Mingguan({ waktu }: { waktu: string[] }) {
         {hari.map((h, i) => (
           <li key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1 text-xs font-bold">
             <span>{h.n}</span>
-            <span aria-hidden="true" className="w-full max-w-7 rounded-full" style={{ height: `${Math.max(4, (h.n / puncak) * 72)}%`, background: i % 2 ? "#1f6873" : "#3f7fa8", boxShadow: "var(--timbul)" }} />
+            <span aria-hidden="true" className="w-full max-w-7 rounded-full" style={{ height: `${Math.max(4, (h.n / puncak) * 72)}%`, background: h.n === puncak && h.n > 0 ? "linear-gradient(#ffb060,#e0662a)" : "linear-gradient(#45d0c1,#17707a)" }} />
             <span>{h.label}</span>
           </li>
         ))}
@@ -76,7 +88,7 @@ function Mingguan({ waktu }: { waktu: string[] }) {
   );
 }
 
-const kategori = [["85–100", "#1f6873"], ["70–84", "#3f86b5"], ["55–69", "#7b6fae"], ["Di bawah 55", "#b4574d"]];
+const kategori = [["85–100", "#4ade80"], ["70–84", "#45c4d0"], ["55–69", "#9d86f0"], ["Di bawah 55", "#f7893b"]];
 function Sebaran({ jumlah }: { jumlah: number[] }) {
   const total = jumlah.reduce((a, b) => a + b, 0);
   let lewat = 0;
@@ -89,7 +101,7 @@ function Sebaran({ jumlah }: { jumlah: number[] }) {
       <h3>Sebaran nilai</h3>
       {!total ? <p className="text-sm">Grafik muncul setelah ada jawaban masuk.</p> : (
         <div className="flex flex-wrap items-center justify-center gap-4">
-          <div aria-hidden="true" className="h-36 w-36 rounded-full" style={{ background: `conic-gradient(${irisan})`, boxShadow: "var(--timbul)",
+          <div aria-hidden="true" className="h-36 w-36 rounded-full" style={{ background: `conic-gradient(${irisan})`, 
             mask: "radial-gradient(circle, transparent 38%, #000 39%)" }} />
           <ul className="min-w-40 flex-1 space-y-2 text-sm">
             {kategori.map(([label, w], i) => (

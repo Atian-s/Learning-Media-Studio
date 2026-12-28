@@ -64,34 +64,43 @@ export default function Home({ uid }: { uid: string }) {
 
   return (
     <div className="kerangka">
-      <aside className="sisi">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-extrabold">Learning Media Studio</p>
-            <p className="truncate text-sm">{m?.schools?.name ?? nama}</p>
+      <header className="atas">
+        <div className="merek">
+          <Ikon n="beranda" s={38} />
+          <div>
+            <p className="text-lg font-extrabold">Learning Media Studio</p>
+            <p className="truncate text-sm">{m?.schools?.name ?? "Belajar jadi mudah"}</p>
           </div>
-          <button className="keluar" onClick={() => supabase.auth.signOut()}><Ikon n="keluar" /> Keluar</button>
         </div>
         {aktif.length > 1 && (
-          <select aria-label="Pilih sekolah" className="text-slate-900" value={m?.id}
+          <select aria-label="Pilih sekolah" style={{ width: "auto" }} value={m?.id}
             onChange={(e) => { setSekolah(e.target.value); setDibuka([]); setMenu("beranda"); }}>
             {aktif.map((x) => <option key={x.id} value={x.id}>{x.schools?.name}</option>)}
           </select>
         )}
+        <div className="akun">
+          <span className="avatar" aria-hidden="true">{(nama.trim()[0] ?? "?").toUpperCase()}</span>
+          <span className="text-sm">
+            <strong className="block">{nama || "Pengguna"}</strong>
+            {m ? { school_admin: "Admin sekolah", teacher: "Guru", student: "Siswa" }[m.role] : "Belum bergabung"}
+          </span>
+          <button className="alt" onClick={() => supabase.auth.signOut()}>Keluar</button>
+        </div>
+      </header>
+      <div className="badan">
         <nav aria-label="Menu utama" className="menu">
           {daftarMenu.map(([k, label, ikon]) => (
             <button key={k} aria-current={kini === k ? "page" : undefined} onClick={() => buka(k)}><Ikon n={ikon} />{label}</button>
           ))}
         </nav>
-      </aside>
 
-      <main className="min-w-0 flex-1 space-y-4">
+      <main className="min-w-0 flex-1 space-y-4" style={{ width: "100%" }}>
         {!list ? <p role="status">{pesan || "Memuat…"}</p> : <>
           <h1 className="text-3xl font-extrabold">{daftarMenu.find(([k]) => k === kini)![1]}</h1>
           {m && <div key={m.id} className="space-y-4">
             {kini === "beranda" && (m.role === "student"
               ? <BerandaSiswa schoolId={m.school_id} nama={nama} buka={buka} />
-              : <Dashboard schoolId={m.school_id} nama={nama} buka={buka} />)}
+              : <Dashboard schoolId={m.school_id} nama={nama} admin={m.role === "school_admin"} buka={buka} />)}
             {m.role === "student" && <>
               {halaman("tugas", <section className="card"><Tugas schoolId={m.school_id} /></section>)}
               {halaman("materi", <section className="card"><MateriSiswa schoolId={m.school_id} /></section>)}
@@ -124,6 +133,7 @@ export default function Home({ uid }: { uid: string }) {
           </>}
         </>}
       </main>
+      </div>
     </div>
   );
 }
