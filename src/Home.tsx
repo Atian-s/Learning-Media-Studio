@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import Quiz from "./Quiz";
 
 type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
 type Req = { id: string; profiles: { full_name: string } | null };
@@ -32,8 +33,11 @@ export default function Home({ uid }: { uid: string }) {
           <h2 className="text-lg font-bold">{m.schools?.name}</h2>
           {m.status !== "active" ? (
             <p>{m.status === "pending" ? "Menunggu persetujuan admin sekolah." : "Akses ditolak atau dinonaktifkan. Hubungi admin sekolah."}</p>
-          ) : m.role === "school_admin" ? <Admin schoolId={m.school_id} /> : (
-            <p>Akun guru aktif. Editor kuis hadir di tahap berikutnya.</p>
+          ) : (
+            <>
+              {m.role === "school_admin" && <Admin schoolId={m.school_id} />}
+              {m.role !== "student" && <Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
+            </>
           )}
         </section>
       ))}
