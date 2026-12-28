@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 
-type Nilai = { student_name: string; class_name: string | null; score: number; max_score: number; submitted_at: string };
+type Nilai = { id: string; akun: boolean; student_name: string; class_name: string | null; score: number; max_score: number; submitted_at: string };
 type Kelas = { id: string; name: string };
 
 export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string; schoolId: string; terbit: boolean }) {
@@ -44,6 +44,16 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
     a.click();
     URL.revokeObjectURL(url);
   }
+  async function reset(n: Nilai) {
+    const tanya = n.akun
+      ? `Reset pengerjaan ${n.student_name}? Nilai ${n.score}/${n.max_score} dihapus permanen dan siswa bisa mengerjakan ulang.`
+      : `Hapus nilai tamu ${n.student_name} secara permanen?`;
+    if (!window.confirm(tanya)) return;
+    const { error } = await supabase.rpc("delete_attempt", { p_attempt: n.id });
+    if (error) return setPesan(error.message);
+    await lihat();
+    setPesan(n.akun ? "Pengerjaan direset. Pastikan tautan kelasnya masih berlaku." : "Nilai dihapus.");
+  }
   const daftarKelas = [...new Set(nilai?.map((n) => n.class_name ?? "Tanpa kelas"))];
   const tampil = nilai?.filter((n) => !saring || (n.class_name ?? "Tanpa kelas") === saring);
   const gaya = "rounded-lg border border-slate-300 bg-white px-3 py-2";
@@ -70,10 +80,11 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
         </select>
       )}
       {!!tampil?.length && <button className="alt" onClick={unduh}>Unduh nilai (Excel/CSV)</button>}
-      {tampil?.map((n, i) => (
-        <div key={i} className="flex justify-between gap-2 text-sm">
+      {tampil?.map((n) => (
+        <div key={n.id} className="flex flex-wrap justify-between gap-2 text-sm">
           <span>{n.student_name} · {n.class_name ?? "Tanpa kelas"}</span>
           <span>{n.score}/{n.max_score} · {new Date(n.submitted_at).toLocaleString("id-ID")}</span>
+          <button className="underline" onClick={() => reset(n)}>{n.akun ? "Reset" : "Hapus"}</button>
         </div>
       ))}
     </div>
