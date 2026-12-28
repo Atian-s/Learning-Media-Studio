@@ -4,6 +4,8 @@ import Quiz from "./Quiz";
 import Akademik from "./Akademik";
 import DaftarSiswa from "./DaftarSiswa";
 import Tugas from "./Tugas";
+import Materi from "./Materi";
+import MateriSiswa from "./MateriSiswa";
 import Dashboard from "./Dashboard";
 
 type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
@@ -43,8 +45,10 @@ export default function Home({ uid }: { uid: string }) {
               {m.role === "school_admin" && <Akademik schoolId={m.school_id} />}
               {m.role === "school_admin" && <DaftarSiswa schoolId={m.school_id} />}
               {m.role === "student" && <Tugas schoolId={m.school_id} />}
+              {m.role === "student" && <MateriSiswa schoolId={m.school_id} />}
               {m.role !== "student" && <Dashboard schoolId={m.school_id} />}
               {m.role !== "student" && <Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
+              {m.role !== "student" && <Materi schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
             </>
           )}
         </section>
