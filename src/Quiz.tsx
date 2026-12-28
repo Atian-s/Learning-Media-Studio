@@ -4,8 +4,8 @@ import Bagikan from "./Bagikan";
 
 type Opt = { text: string; correct: boolean; match?: string };
 type Q = { type: "multiple_choice" | "true_false" | "short_answer" | "matching"; text: string; image: string | null; options: Opt[] };
-type Item = { id: string; title: string; status: string; subject_id: string | null };
-type Draft = { id: string | null; title: string; status: string; subject_id: string | null; questions: Q[] };
+type Item = { id: string; title: string; status: string; subject_id: string | null; document?: { durasi?: number | null; acak?: boolean } };
+type Draft = { id: string | null; title: string; status: string; subject_id: string | null; durasi: string; acak: boolean; questions: Q[] };
 
 const baru = (type: Q["type"]): Q => ({
   type, text: "", image: null,
@@ -20,7 +20,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
   const [sibuk, setSibuk] = useState(false);
 
   const muat = useCallback(async () => {
-    let q = supabase.from("media_contents").select("id,title,status,subject_id")
+    let q = supabase.from("media_contents").select("id,title,status,subject_id,document")
       .eq("school_id", schoolId).eq("media_type", "quiz").order("updated_at", { ascending: false });
     if (!admin) q = q.eq("created_by", uid);
     const { data, error } = await q;
@@ -42,7 +42,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
       .eq("media_id", it.id).order("position")
       .order("position", { referencedTable: "quiz_options" });
     if (error) return setPesan(error.message);
-    setD({ ...it, questions: data.map((q) => ({
+    setD({ ...it, durasi: String(it.document?.durasi ?? ""), acak: !!it.document?.acak, questions: data.map((q) => ({
       type: q.question_type as Q["type"], text: q.question_text, image: q.image_path,
       options: q.quiz_options.map((o) => ({ text: o.option_text, match: o.match_text ?? undefined, correct: o.is_correct })),
     })) });
@@ -63,12 +63,14 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
 
   async function simpan(status: string) {
     if (!d) return;
+    const menit = d.durasi ? Number(d.durasi) : null;
+    if (menit !== null && !(Number.isInteger(menit) && menit >= 1 && menit <= 180)) return setPesan("Durasi 1 sampai 180 menit.");
     setSibuk(true);
     const { data, error } = await supabase.rpc("save_quiz", {
       p_id: d.id, p_school: schoolId, p_title: d.title, p_status: status, p_questions: d.questions,
     });
     if (error) { setSibuk(false); return setPesan(error.message); }
-    const { error: gagal } = await supabase.from("media_contents").update({ subject_id: d.subject_id }).eq("id", data as string);
+    const { error: gagal } = await supabase.from("media_contents").update({ subject_id: d.subject_id, document: { durasi: menit, acak: d.acak } }).eq("id", data as string);
     setSibuk(false);
     setD({ ...d, id: data as string, status });
     if (gagal) return setPesan(gagal.message);
@@ -85,7 +87,7 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
           <span>{it.title}</span><span className="text-sm">{it.status === "published" ? "Terbit" : "Draf"}</span>
         </button>
       ))}
-      <button className="btn" onClick={() => { setPesan(""); setD({ id: null, title: "", status: "draft", subject_id: null, questions: [baru("multiple_choice")] }); }}>Buat kuis</button>
+      <button className="btn" onClick={() => { setPesan(""); setD({ id: null, title: "", status: "draft", subject_id: null, durasi: "", acak: true, questions: [baru("multiple_choice")] }); }}>Buat kuis</button>
       <p role="status" className="text-sm">{pesan}</p>
     </div>
   );
@@ -101,6 +103,13 @@ export default function Quiz({ schoolId, uid, admin }: { schoolId: string; uid: 
         <option value="">Tanpa mata pelajaran</option>
         {mapel.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
+      <label className="block text-sm">Durasi pengerjaan (menit)
+        <input type="number" min={1} max={180} inputMode="numeric" placeholder="Kosong = 180" value={d.durasi} onChange={(e) => setD({ ...d, durasi: e.target.value })} />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="w-auto!" checked={d.acak} onChange={(e) => setD({ ...d, acak: e.target.checked })} />
+        Acak urutan soal dan pilihan untuk tiap siswa
+      </label>
       {d.questions.map((q, i) => (
         <fieldset key={`${i}-${d.questions.length}`} className="space-y-2 rounded-xl border border-slate-200 p-3">
           <div className="flex justify-between">

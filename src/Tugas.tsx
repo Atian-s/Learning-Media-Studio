@@ -9,6 +9,7 @@ export default function Tugas({ schoolId }: { schoolId: string }) {
   const [sesi, setSesi] = useState<Sesi | null>(null);
   const [pesan, setPesan] = useState("");
   const muat = useCallback(async () => {
+    await supabase.rpc("tutup_kedaluwarsa", { p_school: schoolId });
     const { data, error } = await supabase.rpc("my_quizzes", { p_school: schoolId });
     if (error) return setPesan(error.message);
     setItems(data as Kuis[]);
@@ -18,6 +19,7 @@ export default function Tugas({ schoolId }: { schoolId: string }) {
   async function mulai(id: string) {
     const { data, error } = await supabase.rpc("start_assigned", { p_media: id });
     if (error) return setPesan(error.message);
+    if (data.habis) { setPesan("Waktu pengerjaan sudah habis. Jawaban yang tersimpan telah dinilai."); return muat(); }
     setPesan(""); setSesi(data as Sesi);
   }
   if (sesi) return (

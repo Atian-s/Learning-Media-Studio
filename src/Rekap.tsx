@@ -18,6 +18,7 @@ export default function Rekap({ schoolId }: { schoolId: string }) {
 
   async function tampilkan() {
     if (!pilih) return setPesan("Pilih kelas dahulu.");
+    await supabase.rpc("tutup_kedaluwarsa", { p_school: schoolId });
     const { data, error } = await supabase.rpc("class_recap", { p_school: schoolId, p_class: pilih });
     if (error) return setPesan(error.message);
     setData(data as Baris[]); setPesan("");

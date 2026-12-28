@@ -1,8 +1,9 @@
-# Learning Media Studio — tahap 1
+# Learning Media Studio
 
 ## 1. Supabase
 1. Buat project baru di supabase.com.
-2. SQL Editor > New query > tempel `supabase/migrations/001_initial_schema.sql` > Run.
+2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 014.
+   Sudah pernah memasang sampai 013? Cukup jalankan `014_ujian_aman.sql`, lalu deploy ulang aplikasinya.
 3. Authentication > URL Configuration: isi Site URL dan Redirect URLs dengan `http://localhost:5173`.
 
 ## 2. Jalankan di komputer (perlu Node.js LTS)
@@ -22,3 +23,9 @@
 ## 5. Online (Vercel)
 Unggah ke GitHub, impor di Vercel (preset Vite), isi dua variabel `VITE_...`,
 lalu tambahkan domain Vercel ke URL Configuration Supabase.
+
+## Mengerjakan kuis
+- **Tugaskan ke kelas**: untuk ujian. Siswa masuk dengan akunnya, satu kali pengerjaan.
+- **Tautan tamu**: untuk latihan. Tanpa akun dan bisa dicoba berulang.
+- Satu kuis tidak bisa memakai dua cara itu sekaligus.
+- Waktu habis: jawaban dikirim otomatis. Bila siswa sedang offline, yang dinilai adalah jawaban terakhir yang tersimpan.

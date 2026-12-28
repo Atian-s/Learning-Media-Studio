@@ -11,6 +11,7 @@ export default function Dashboard({ schoolId }: { schoolId: string }) {
   const [pesan, setPesan] = useState("");
 
   const muat = useCallback(async () => {
+    await supabase.rpc("tutup_kedaluwarsa", { p_school: schoolId });
     const { data, error } = await supabase.rpc("dashboard", { p_school: schoolId });
     if (error) return setPesan(error.message);
     setD(data as Data); setPesan("");

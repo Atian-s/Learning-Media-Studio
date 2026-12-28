@@ -21,7 +21,7 @@ function Daftar({ tabel, judul, schoolId }: { tabel: "classes" | "subjects"; jud
     if (!error) { setNama(""); muat(); }
   }
   async function hapus(it: Item) {
-    if (!window.confirm(`Hapus ${it.name}?${tabel === "classes" ? " Tautan kuis kelas ini tidak berlaku lagi." : ""}`)) return;
+    if (!window.confirm(`Hapus ${it.name}?${tabel === "classes" ? " Tugas dan tautan kuis kelas ini tidak berlaku lagi." : ""}`)) return;
     const { error } = await supabase.from(tabel).delete().eq("id", it.id);
     setPesan(error ? error.message : "");
     muat();

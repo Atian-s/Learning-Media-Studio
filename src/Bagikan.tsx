@@ -17,12 +17,13 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
       .then(({ data, error }) => (error ? setPesan(error.message) : setKelas(data)));
   }, [schoolId]);
 
-  async function buat() {
+  async function buat(tamu: boolean) {
     if (!pilih) return setPesan("Pilih kelas dahulu.");
-    const { data, error } = await supabase.rpc("create_access_code", { p_media: mediaId, p_class: pilih });
+    const { data, error } = await supabase.rpc("create_access_code", { p_media: mediaId, p_class: pilih, p_tamu: tamu });
     if (error) return setPesan(error.message);
-    setTautan(`${window.location.origin}/?kode=${data}`);
-    setPesan("Salin sekarang. Berlaku 7 hari; tautan lama untuk kelas ini tidak berlaku lagi.");
+    setTautan(tamu ? `${window.location.origin}/?kode=${data}` : "");
+    setPesan(tamu ? "Salin sekarang. Berlaku 7 hari. Tamu bisa mencoba berulang, jadi jangan dipakai untuk ujian."
+      : "Ditugaskan 7 hari. Siswa mengerjakan satu kali setelah masuk dengan akunnya.");
   }
   async function lihat() {
     const { data, error } = await supabase.rpc("quiz_results", { p_media: mediaId });
@@ -52,7 +53,7 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
     const { error } = await supabase.rpc("delete_attempt", { p_attempt: n.id });
     if (error) return setPesan(error.message);
     await lihat();
-    setPesan(n.akun ? "Pengerjaan direset. Pastikan tautan kelasnya masih berlaku." : "Nilai dihapus.");
+    setPesan(n.akun ? "Pengerjaan direset. Pastikan tugas kelasnya masih berlaku." : "Nilai dihapus.");
   }
   const daftarKelas = [...new Set(nilai?.map((n) => n.class_name ?? "Tanpa kelas"))];
   const tampil = nilai?.filter((n) => !saring || (n.class_name ?? "Tanpa kelas") === saring);
@@ -62,15 +63,16 @@ export default function Bagikan({ mediaId, schoolId, terbit }: { mediaId: string
     <div className="space-y-2 border-t border-slate-200 pt-3">
       <div className="flex flex-wrap gap-2">
         {terbit && <>
-          <select aria-label="Kelas untuk tautan" className={gaya} value={pilih} onChange={(e) => { setPilih(e.target.value); setTautan(""); }}>
+          <select aria-label="Kelas tujuan" className={gaya} value={pilih} onChange={(e) => { setPilih(e.target.value); setTautan(""); }}>
             <option value="">Pilih kelas</option>
             {kelas.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
           </select>
-          <button className="btn" onClick={buat}>Buat tautan siswa</button>
+          <button className="btn" onClick={() => buat(false)}>Tugaskan ke kelas</button>
+          <button className="alt" onClick={() => buat(true)}>Buat tautan tamu (latihan)</button>
         </>}
         <button className="alt" onClick={lihat}>Lihat / segarkan nilai</button>
       </div>
-      {tautan && <input readOnly aria-label="Tautan siswa" value={tautan} onFocus={(e) => e.target.select()} />}
+      {tautan && <input readOnly aria-label="Tautan tamu" value={tautan} onFocus={(e) => e.target.select()} />}
       <p role="status" className="text-sm">{pesan}</p>
       {nilai && !nilai.length && <p>Belum ada jawaban masuk.</p>}
       {!!nilai?.length && (
