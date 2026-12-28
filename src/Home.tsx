@@ -5,6 +5,7 @@ import Akademik from "./Akademik";
 import DaftarSiswa from "./DaftarSiswa";
 import Tugas from "./Tugas";
 import Materi from "./Materi";
+import Rekap from "./Rekap";
 import MateriSiswa from "./MateriSiswa";
 import Dashboard from "./Dashboard";
 
@@ -48,6 +49,7 @@ export default function Home({ uid }: { uid: string }) {
               {m.role === "student" && <MateriSiswa schoolId={m.school_id} />}
               {m.role !== "student" && <Dashboard schoolId={m.school_id} />}
               {m.role !== "student" && <Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
+              {m.role !== "student" && <Rekap schoolId={m.school_id} />}
               {m.role !== "student" && <Materi schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} />}
             </>
           )}
