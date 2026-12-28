@@ -7,7 +7,7 @@ import Tugas from "./Tugas";
 import Dashboard from "./Dashboard";
 
 type M = { id: string; school_id: string; role: string; status: string; schools: { name: string } | null };
-type Req = { id: string; profiles: { full_name: string } | null };
+type Req = { id: string; status: string; profiles: { full_name: string } | null };
 
 export default function Home({ uid }: { uid: string }) {
   const [list, setList] = useState<M[] | null>(null);
@@ -84,27 +84,43 @@ function Admin({ schoolId }: { schoolId: string }) {
   const [pesan, setPesan] = useState("");
   const muat = useCallback(async () => {
     const { data, error } = await supabase.from("school_memberships")
-      .select("id,profiles!school_memberships_user_id_fkey(full_name)")
-      .eq("school_id", schoolId).eq("status", "pending").eq("role", "teacher");
+      .select("id,status,profiles!school_memberships_user_id_fkey(full_name)")
+      .eq("school_id", schoolId).eq("role", "teacher");
     if (error) return setPesan(error.message);
     setReq(data as unknown as Req[]);
   }, [schoolId]);
   useEffect(() => { muat(); }, [muat]);
 
-  async function putus(id: string, status: "active" | "rejected") {
+  async function putus(id: string, status: "active" | "rejected" | "suspended", berhasil: string) {
     const { error } = await supabase.rpc("set_membership_status", { p_id: id, p_status: status });
-    setPesan(error ? error.message : status === "active" ? "Guru disetujui." : "Permohonan ditolak.");
+    setPesan(error ? error.message : berhasil);
     muat();
   }
+  function nonaktifkan(r: Req) {
+    if (!window.confirm(`Nonaktifkan ${r.profiles?.full_name || "guru ini"}? Ia tidak bisa lagi membuka kuis dan nilai di sekolah ini. Kuisnya tidak dihapus.`)) return;
+    putus(r.id, "suspended", "Guru dinonaktifkan.");
+  }
+  const menunggu = req.filter((r) => r.status === "pending");
+  const guru = req.filter((r) => r.status === "active" || r.status === "suspended");
   return (
     <div className="space-y-2">
       <h3 className="font-semibold">Permohonan guru</h3>
-      {!req.length && <p>Belum ada permohonan baru.</p>}
-      {req.map((r) => (
+      {!menunggu.length && <p>Belum ada permohonan baru.</p>}
+      {menunggu.map((r) => (
         <div key={r.id} className="flex flex-wrap items-center gap-2">
           <span className="flex-1">{r.profiles?.full_name || "Tanpa nama"}</span>
-          <button className="btn" onClick={() => putus(r.id, "active")}>Setujui</button>
-          <button className="alt" onClick={() => putus(r.id, "rejected")}>Tolak</button>
+          <button className="btn" onClick={() => putus(r.id, "active", "Guru disetujui.")}>Setujui</button>
+          <button className="alt" onClick={() => putus(r.id, "rejected", "Permohonan ditolak.")}>Tolak</button>
+        </div>
+      ))}
+      <h3 className="font-semibold">Daftar guru</h3>
+      {!guru.length && <p>Belum ada guru yang disetujui.</p>}
+      {guru.map((r) => (
+        <div key={r.id} className="flex flex-wrap items-center gap-2">
+          <span className="flex-1">{r.profiles?.full_name || "Tanpa nama"} ({r.status === "active" ? "aktif" : "nonaktif"})</span>
+          {r.status === "active"
+            ? <button className="alt" onClick={() => nonaktifkan(r)}>Nonaktifkan</button>
+            : <button className="btn" onClick={() => putus(r.id, "active", "Guru diaktifkan kembali.")}>Aktifkan</button>}
         </div>
       ))}
       <p role="status" className="text-sm">{pesan}</p>

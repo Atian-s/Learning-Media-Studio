@@ -24,6 +24,17 @@ export default function DaftarSiswa({ schoolId }: { schoolId: string }) {
     if (error) return setPesan(error.message);
     muat();
   }
+  async function setujuiSemua(nama: string, daftar: Siswa[]) {
+    const names = daftar.map((s) => s.profiles?.full_name || "Tanpa nama").join("\n");
+    if (!window.confirm(`Setujui ${daftar.length} siswa di ${nama}? Periksa namanya dahulu:\n\n${names}`)) return;
+    let gagal = 0;
+    for (const s of daftar) {
+      const { error } = await supabase.rpc("set_membership_status", { p_id: s.id, p_status: "active" });
+      if (error) gagal++;
+    }
+    await muat();
+    setPesan(gagal ? `${gagal} siswa gagal disetujui. Coba lagi.` : `${daftar.length} siswa disetujui.`);
+  }
   const label: Record<string, string> = { pending: "menunggu", active: "aktif", rejected: "ditolak", suspended: "nonaktif" };
   return (
     <div className="space-y-2">
@@ -34,9 +45,11 @@ export default function DaftarSiswa({ schoolId }: { schoolId: string }) {
       {!kelas.length && <p className="text-sm">Tambahkan kelas, lalu klik Segarkan.</p>}
       {kelas.map((k) => {
         const anggota = siswa.filter((s) => s.class_id === k.id);
+        const menunggu = anggota.filter((s) => s.status === "pending");
         return (
           <details key={k.id}>
-            <summary>{k.name} · {anggota.length} siswa · kode <strong>{k.code}</strong></summary>
+            <summary>{k.name} · {anggota.length} siswa · kode <strong>{k.code}</strong>{menunggu.length > 0 && ` · ${menunggu.length} menunggu`}</summary>
+            {menunggu.length > 1 && <button className="btn" onClick={() => setujuiSemua(k.name, menunggu)}>Setujui semua ({menunggu.length})</button>}
             {anggota.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-2 py-1">
                 <span className="flex-1">{s.profiles?.full_name || "Tanpa nama"} ({label[s.status]})</span>
