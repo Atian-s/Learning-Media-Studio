@@ -10,6 +10,7 @@ const jalur = {
   keluar: "M10 4H4v16h6m4-12 4 4-4 4m4-4H9",
   game: "M7 7h10a5 5 0 0 1 4.9 6l-.7 3.6a2.4 2.4 0 0 1-4.3 1L15 15H9l-1.900 2.600a2.400 2.400 0 0 1-4.300-1L2.100 13A5 5 0 0 1 7 7zm1 2.500v4M6 11.500h4m6 0h.01",
   lkpd: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5",
+  video: "M3 5h18v14H3zM10 9l5 3-5 3z",
   bintang: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z",
 };
 export type NamaIkon = keyof typeof jalur;

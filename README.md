@@ -2,8 +2,8 @@
 
 ## 1. Supabase
 1. Buat project baru di supabase.com.
-2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 017.
-   Sudah pernah memasang? Jalankan hanya file yang belum dijalankan (v14 ke v15: `017_lkpd_link_game.sql`), lalu deploy ulang.
+2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 018.
+   Sudah pernah memasang? Jalankan hanya file yang belum dijalankan (v15 ke v16: `018_video.sql`), lalu deploy ulang.
 3. Authentication > URL Configuration: isi Site URL dan Redirect URLs dengan `http://localhost:5173`.
 
 ## 2. Jalankan di komputer (perlu Node.js LTS)
@@ -33,6 +33,11 @@ lalu tambahkan domain Vercel ke URL Configuration Supabase.
 - LKPD: guru menulis pertanyaan uraian, siswa mengirim jawaban, guru memberi nilai 0–100 atau mengembalikannya. Nilai masuk rekap.
 - Tautan siswa berakun (`/?game=` atau `/?lkpd=`): siswa masuk lalu langsung ke medianya.
 - Tautan tamu game (`/?main=`): tanpa akun, berlaku 7 hari, nilai tidak masuk rekap.
+
+## Video interaktif
+- Video YouTube (publik atau tidak publik, dan boleh disematkan). Video berhenti di waktu yang guru tentukan.
+- Jawaban pertama yang dihitung. Nilai masuk rekap setelah semua soal dijawab; guru bisa mereset.
+- Tautan siswa berakun: `/?video=<id>`.
 
 ## Mengerjakan kuis
 - **Tugaskan ke kelas**: untuk ujian. Siswa masuk dengan akunnya, satu kali pengerjaan.
