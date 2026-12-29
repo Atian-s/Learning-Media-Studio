@@ -10,6 +10,9 @@ import MateriSiswa from "./MateriSiswa";
 import Dashboard from "./Dashboard";
 import Game from "./Game";
 import GameSiswa from "./GameSiswa";
+import Lkpd from "./Lkpd";
+import LkpdSiswa from "./LkpdSiswa";
+import { bacaTujuan, hapusTujuan } from "./lib/tujuan";
 import BerandaSiswa from "./BerandaSiswa";
 import { Ikon, type NamaIkon } from "./ui";
 
@@ -18,10 +21,10 @@ type Req = { id: string; status: string; profiles: { full_name: string } | null 
 
 type Menu = [string, string, NamaIkon];
 const menuPeran: Record<string, Menu[]> = {
-  school_admin: [["beranda", "Beranda", "beranda"], ["kuis", "Kuis", "kuis"], ["materi", "Materi", "materi"], ["game", "Game", "game"], ["rekap", "Rekap nilai", "rekap"],
+  school_admin: [["beranda", "Beranda", "beranda"], ["kuis", "Kuis", "kuis"], ["materi", "Materi", "materi"], ["game", "Game", "game"], ["lkpd", "LKPD", "lkpd"], ["rekap", "Rekap nilai", "rekap"],
     ["siswa", "Siswa", "siswa"], ["guru", "Guru", "guru"], ["akademik", "Kelas & mapel", "kelas"]],
-  teacher: [["beranda", "Beranda", "beranda"], ["kuis", "Kuis", "kuis"], ["materi", "Materi", "materi"], ["game", "Game", "game"], ["rekap", "Rekap nilai", "rekap"]],
-  student: [["beranda", "Beranda", "beranda"], ["tugas", "Tugas", "kuis"], ["materi", "Materi", "materi"], ["game", "Game", "game"]],
+  teacher: [["beranda", "Beranda", "beranda"], ["kuis", "Kuis", "kuis"], ["materi", "Materi", "materi"], ["game", "Game", "game"], ["lkpd", "LKPD", "lkpd"], ["rekap", "Rekap nilai", "rekap"]],
+  student: [["beranda", "Beranda", "beranda"], ["tugas", "Tugas", "kuis"], ["materi", "Materi", "materi"], ["game", "Game", "game"], ["lkpd", "LKPD", "lkpd"]],
 };
 
 export default function Home({ uid }: { uid: string }) {
@@ -61,6 +64,14 @@ export default function Home({ uid }: { uid: string }) {
     setMenu(k);
     setDibuka((d) => (d.includes(k) ? d : [...d, k]));
   }
+  // Tautan /?game= atau /?lkpd= : langsung buka halamannya untuk siswa
+  const [tujuan, setTujuan] = useState(bacaTujuan);
+  const sudahDibuka = useCallback(() => { hapusTujuan(); setTujuan(null); }, []);
+  useEffect(() => {
+    if (!tujuan || !m) return;
+    if (m.role === "student") buka(tujuan.menu);
+    else sudahDibuka();
+  }, [tujuan, m?.id]);
   const halaman = (k: string, isi: React.ReactNode) =>
     (kini === k || dibuka.includes(k)) && <div key={k} hidden={kini !== k} className="space-y-4">{isi}</div>;
 
@@ -106,11 +117,13 @@ export default function Home({ uid }: { uid: string }) {
             {m.role === "student" && <>
               {halaman("tugas", <section className="card"><Tugas schoolId={m.school_id} /></section>)}
               {halaman("materi", <section className="card"><MateriSiswa schoolId={m.school_id} /></section>)}
-              {halaman("game", <section className="card"><GameSiswa schoolId={m.school_id} /></section>)}
+              {halaman("game", <section className="card"><GameSiswa schoolId={m.school_id} awal={tujuan?.menu === "game" ? tujuan.id : undefined} sudah={sudahDibuka} /></section>)}
+              {halaman("lkpd", <section className="card"><LkpdSiswa schoolId={m.school_id} awal={tujuan?.menu === "lkpd" ? tujuan.id : undefined} sudah={sudahDibuka} /></section>)}
             </>}
             {m.role !== "student" && <>
               {halaman("kuis", <section className="card"><Quiz schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} /></section>)}
               {halaman("materi", <section className="card"><Materi schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} /></section>)}
+              {halaman("lkpd", <section className="card"><Lkpd schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} /></section>)}
               {halaman("game", <section className="card"><Game schoolId={m.school_id} uid={uid} admin={m.role === "school_admin"} /></section>)}
               {halaman("rekap", <section className="card"><Rekap schoolId={m.school_id} /></section>)}
             </>}

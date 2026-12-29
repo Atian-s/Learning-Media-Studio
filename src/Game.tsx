@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import Tautan from "./Tautan";
 
 type Pasang = { a: string; b: string };
 type Item = { id: string; title: string; status: string; document: { pasangan?: Pasang[] } };
@@ -11,6 +12,7 @@ export default function Game({ schoolId, uid, admin }: { schoolId: string; uid: 
   const [kelas, setKelas] = useState<{ id: string; name: string }[]>([]);
   const [d, setD] = useState<Draf | null>(null);
   const [skor, setSkor] = useState<Skor[] | null>(null);
+  const [tamu, setTamu] = useState("");
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
 
@@ -25,7 +27,7 @@ export default function Game({ schoolId, uid, admin }: { schoolId: string; uid: 
   useEffect(() => { muat(); }, [muat]);
 
   async function buka(it: Item | null) {
-    setPesan(""); setSkor(null);
+    setPesan(""); setSkor(null); setTamu("");
     const k = await supabase.from("classes").select("id,name").eq("school_id", schoolId).order("name");
     if (k.error) return setPesan(k.error.message);
     setKelas(k.data);
@@ -45,6 +47,16 @@ export default function Game({ schoolId, uid, admin }: { schoolId: string; uid: 
     setD({ ...d, id: data as string, status });
     setPesan(status === "published" ? "Game dipublikasikan." : "Draf disimpan.");
     muat();
+  }
+  async function tautanTamu(baru: boolean) {
+    const { data, error } = await supabase.rpc("game_link", { p_media: d!.id, p_baru: baru });
+    if (error) return setPesan(error.message);
+    setTamu(`${window.location.origin}/?main=${data}`); setPesan("Tautan tamu berlaku 7 hari.");
+  }
+  async function matikan() {
+    const { error } = await supabase.rpc("stop_game_link", { p_media: d!.id });
+    if (error) return setPesan(error.message);
+    setTamu(""); setPesan("Tautan tamu dimatikan.");
   }
   async function lihat() {
     const { data, error } = await supabase.rpc("game_scores", { p_media: d!.id });
@@ -97,6 +109,16 @@ export default function Game({ schoolId, uid, admin }: { schoolId: string; uid: 
         {d.id && <button className="alt" onClick={lihat}>Lihat / segarkan skor</button>}
       </div>
       <p role="status" className="text-sm">{pesan}</p>
+      {d.id && d.status === "published" && <>
+        <Tautan label="Tautan untuk siswa berakun (nilai masuk rekap)" url={`${window.location.origin}/?game=${d.id}`} />
+        {tamu ? <>
+          <Tautan label="Tautan tamu tanpa akun (nilai tidak masuk rekap)" url={tamu} />
+          <div className="flex flex-wrap gap-2">
+            <button className="alt" onClick={() => tautanTamu(true)}>Ganti tautan tamu</button>
+            <button className="alt" onClick={matikan}>Matikan tautan tamu</button>
+          </div>
+        </> : <button className="alt" onClick={() => tautanTamu(false)}>Tampilkan tautan tamu</button>}
+      </>}
       {skor && !skor.length && <p>Belum ada siswa yang memainkan.</p>}
       {skor?.map((s, i) => (
         <div key={i} className="flex justify-between gap-2 text-sm">

@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 
 type G = { id: string; title: string; pasangan: { a: string; b: string }[]; best: number | null; plays: number };
 
-export default function GameSiswa({ schoolId }: { schoolId: string }) {
+export default function GameSiswa({ schoolId, awal, sudah }: { schoolId: string; awal?: string; sudah?: () => void }) {
   const [items, setItems] = useState<G[] | null>(null);
   const [main, setMain] = useState<G | null>(null);
   const [ronde, setRonde] = useState(0);
@@ -14,11 +14,19 @@ export default function GameSiswa({ schoolId }: { schoolId: string }) {
     setItems(data as G[]); setPesan("");
   }, [schoolId]);
   useEffect(() => { muat(); }, [muat]);
+  // Dibuka lewat tautan
+  useEffect(() => {
+    if (!awal || !items) return;
+    const g = items.find((x) => x.id === awal);
+    if (g) setMain(g); else setPesan("Game pada tautan itu tidak tersedia untuk kelas Anda.");
+    sudah?.();
+  }, [awal, items, sudah]);
 
   if (main) return (
     <div className="space-y-3">
       <button className="underline" onClick={() => { setMain(null); muat(); }}>Kembali ke daftar game</button>
-      <Papan key={`${main.id}-${ronde}`} game={main} ulang={() => setRonde(ronde + 1)} />
+      <Papan key={`${main.id}-${ronde}`} title={main.title} pasangan={main.pasangan} ulang={() => setRonde(ronde + 1)}
+        simpan={(salah) => supabase.rpc("submit_game", { p_media: main.id, p_salah: salah })} />
     </div>
   );
   return (
@@ -42,15 +50,20 @@ function acak<T>(x: T[]) {
   return a;
 }
 
-function Papan({ game, ulang }: { game: G; ulang: () => void }) {
-  const [kartu] = useState(() => acak(game.pasangan.flatMap((p, i) => [{ pasang: i, teks: p.a }, { pasang: i, teks: p.b }])));
+export function Papan({ title, pasangan, ulang, simpan }: {
+  title: string; pasangan: G["pasangan"]; ulang: () => void;
+  simpan: (salah: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+}) {
+  const simpanRef = useRef(simpan);
+  simpanRef.current = simpan;
+  const [kartu] = useState(() => acak(pasangan.flatMap((p, i) => [{ pasang: i, teks: p.a }, { pasang: i, teks: p.b }])));
   const [terbuka, setTerbuka] = useState<number[]>([]);
   const [cocok, setCocok] = useState<number[]>([]);
   const [salah, setSalah] = useState(0);
   const [nilai, setNilai] = useState<number | null>(null);
   const [pesan, setPesan] = useState("");
   const jeda = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const selesai = cocok.length === game.pasangan.length;
+  const selesai = cocok.length === pasangan.length;
   useEffect(() => () => clearTimeout(jeda.current), []);
 
   function buka(i: number) {
@@ -63,17 +76,17 @@ function Papan({ game, ulang }: { game: G; ulang: () => void }) {
   }
   const kirim = useCallback(async () => {
     setPesan("Menyimpan skor…");
-    const { data, error } = await supabase.rpc("submit_game", { p_media: game.id, p_salah: salah });
+    const { data, error } = await simpanRef.current(salah);
     if (error) return setPesan(`Skor belum tersimpan: ${error.message}`);
     setNilai(data as number); setPesan("Skor tersimpan.");
-  }, [game.id, salah]);
+  }, [salah]);
   useEffect(() => { if (selesai) kirim(); }, [selesai, kirim]);
 
   return (
     <div className="space-y-3">
       <div className="flex justify-between gap-2">
-        <h3 className="font-semibold">{game.title}</h3>
-        <span className="text-sm">Cocok {cocok.length}/{game.pasangan.length} · Salah {salah}</span>
+        <h3 className="font-semibold">{title}</h3>
+        <span className="text-sm">Cocok {cocok.length}/{pasangan.length} · Salah {salah}</span>
       </div>
       <div className="kartu-grid">
         {kartu.map((k, i) => {
