@@ -69,3 +69,9 @@ div>select[aria-label^="Kelas"],select[aria-label^="Saring"]{width:auto}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .ikon-timbul{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:rgb(255 255 255/.1);color:#ffb27a}
+
+.kartu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:.6rem}
+.kartu{min-height:96px;min-width:0;border-radius:16px;padding:.5rem;font-weight:700;overflow-wrap:anywhere;border:1px solid var(--garis);background:linear-gradient(145deg,#4a3a8c,#24214b);color:#fff;font-size:1.6rem}
+.kartu.lihat,.kartu.dapat{font-size:.95rem}
+.kartu.lihat{background:var(--terang,#eef4fa);color:#10202f}
+.kartu.dapat{background:linear-gradient(145deg,#12684a,#0e3330);border-color:#4ade80}

@@ -2,8 +2,8 @@
 
 ## 1. Supabase
 1. Buat project baru di supabase.com.
-2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 015.
-   Sudah pernah memasang? Jalankan hanya file yang belum dijalankan (v11 ke v12: `015_grafik_dashboard.sql`), lalu deploy ulang.
+2. SQL Editor > New query > tempel isi file di `supabase/migrations/` > Run, satu per satu, urut dari 001 sampai 016.
+   Sudah pernah memasang? Jalankan hanya file yang belum dijalankan (v13 ke v14: `016_game.sql`), lalu deploy ulang.
 3. Authentication > URL Configuration: isi Site URL dan Redirect URLs dengan `http://localhost:5173`.
 
 ## 2. Jalankan di komputer (perlu Node.js LTS)
@@ -23,6 +23,11 @@
 ## 5. Online (Vercel)
 Unggah ke GitHub, impor di Vercel (preset Vite), isi dua variabel `VITE_...`,
 lalu tambahkan domain Vercel ke URL Configuration Supabase.
+
+## Game kartu memori
+- Guru mengisi 2–10 pasangan dan memilih kelas. Siswa memainkannya dari menu Game.
+- Nilai terbaik masuk rekap dengan judul berawalan "Game:".
+- Nilai dihitung di perangkat siswa, jadi pakai untuk latihan, bukan ujian.
 
 ## Mengerjakan kuis
 - **Tugaskan ke kelas**: untuk ujian. Siswa masuk dengan akunnya, satu kali pengerjaan.
